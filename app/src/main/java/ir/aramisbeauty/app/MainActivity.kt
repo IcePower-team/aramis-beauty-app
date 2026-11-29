@@ -201,6 +201,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, RoutineActivity::class.java))
             drawer.closeDrawers()
         }
+        findViewById<View>(R.id.row_recent).setOnClickListener {
+            startActivity(Intent(this, RecentActivity::class.java))
+            drawer.closeDrawers()
+        }
 
         val prefs = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
 
@@ -560,6 +564,8 @@ class MainActivity : AppCompatActivity() {
             currentProductOutOfStock = false
             invalidateOptionsMenu()
             if (id != null) {
+                // v1.6.11: record the product for "دیده‌شده‌های اخیر".
+                RecentViews.record(this, id)
                 val gen = ++notifyCheckGen
                 Thread {
                     val live = LiveCheck.fetch(id)

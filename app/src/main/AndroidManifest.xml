@@ -62,6 +62,12 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
+        <!-- v1.6.11: recently viewed products ("دیده‌شده‌های اخیر") — native screen -->
+        <activity
+            android:name=".RecentActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
         <!-- v1.6.9: daily routine reminder. Re-registers the alarm on
              boot (alarms do not survive a reboot). -->
         <receiver
