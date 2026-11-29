@@ -7,7 +7,14 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:layoutDirection="rtl"
     android:fitsSystemWindows="true">
+
+    <!-- v1.6.12: the whole shell is RTL — the hamburger sits on the
+         right (start), home/cart/search on the left (end), and the
+         drawer slides in from the right with its rows right-aligned.
+         The menu's declaration order (search, cart, home, notify)
+         already yields home, cart, search left-to-right in RTL. -->
 
     <!-- v1.5.5 home shell (restored in v1.6.1): classic Toolbar +
          SwipeRefreshLayout + WebView. The id on the LinearLayout is
