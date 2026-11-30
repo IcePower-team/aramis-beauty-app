@@ -3,8 +3,4 @@
     <external-files-path
         name="downloads"
         path="Download/" />
-    <!-- v1.6.16: camera shots for photo search (cache only). -->
-    <cache-path
-        name="camera"
-        path="camera/" />
 </paths>
