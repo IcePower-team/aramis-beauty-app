@@ -22,7 +22,7 @@ fi
 # 2) Cloud Function (1st gen, Spark-safe; region must match the app's
 # FUNCTIONS_REGION = europe-west1).
 gcloud functions deploy spinWheel \
-  --gen1 --runtime nodejs20 --trigger-http --allow-unauthenticated \
+  --no-gen2 --runtime nodejs20 --trigger-http --allow-unauthenticated \
   --region europe-west1 --source=functions --entry-point spinWheel \
   --project aramis-beauty
 

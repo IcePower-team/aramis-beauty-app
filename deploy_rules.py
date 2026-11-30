@@ -38,10 +38,14 @@ def main():
     ruleset = json.load(urllib.request.urlopen(req, timeout=60))
     name = ruleset["name"]
     print("ruleset:", name)
+    # PATCH body is UpdateReleaseRequest: {"release": {...}, "updateMask": ...}
     body = json.dumps(
         {
-            "name": f"projects/{PROJECT}/releases/cloud.firestore",
-            "rulesetName": name,
+            "release": {
+                "name": f"projects/{PROJECT}/releases/cloud.firestore",
+                "rulesetName": name,
+            },
+            "updateMask": "rulesetName",
         }
     ).encode()
     req = urllib.request.Request(
