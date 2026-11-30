@@ -121,7 +121,7 @@ class LuckyWheelActivity : AppCompatActivity() {
         Firebase.functions(FUNCTIONS_REGION)
             .getHttpsCallable("spinWheel")
             .call(mapOf("deviceId" to deviceId))
-            .addOnSuccessListener { result -> onSpinResult(result.data) }
+            .addOnSuccessListener { result -> onSpinResult(result.getData()) }
             .addOnFailureListener {
                 spinning = false
                 spinButton.isEnabled = true
