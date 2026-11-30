@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The lucky wheel is server-only: the app talks to the Cloud
+    // Function, never to these collections directly. No client reads
+    // or writes are allowed here — the function uses the Admin SDK.
+    match /wheel_spins/{id} {
+      allow read, write: if false;
+    }
+    match /wheel_codes/{id} {
+      allow read, write: if false;
+    }
+  }
+}

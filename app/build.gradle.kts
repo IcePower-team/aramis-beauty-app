@@ -12,8 +12,8 @@ android {
         applicationId = "ir.aramisbeauty.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.6.16"
+        versionCode = 41
+        versionName = "1.6.17"
     }
 
     signingConfigs {
@@ -54,5 +54,6 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-functions")
     implementation("io.coil-kt:coil:2.7.0")
 }

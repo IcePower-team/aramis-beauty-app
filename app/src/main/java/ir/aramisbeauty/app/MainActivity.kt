@@ -209,6 +209,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, DailyMessageActivity::class.java))
             drawer.closeDrawers()
         }
+        findViewById<View>(R.id.row_lucky_wheel).setOnClickListener {
+            startActivity(Intent(this, LuckyWheelActivity::class.java))
+            drawer.closeDrawers()
+        }
 
         val prefs = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
 

@@ -12,3 +12,4 @@ local.properties
 keystore.jks
 app/build
 app/google-services.json
+functions/node_modules
