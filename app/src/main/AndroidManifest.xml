@@ -68,7 +68,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
-        <!-- v1.6.13: lens shade guide ("راهنمای لنز") — native screen -->
+        <!-- v1.6.13: lens shade guide ("راهنمای انتخاب لنز") — native screen -->
         <activity
             android:name=".LensGuideActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

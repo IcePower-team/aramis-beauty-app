@@ -201,10 +201,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, RoutineActivity::class.java))
             drawer.closeDrawers()
         }
-        findViewById<View>(R.id.row_recent).setOnClickListener {
-            startActivity(Intent(this, RecentActivity::class.java))
-            drawer.closeDrawers()
-        }
         findViewById<View>(R.id.row_lens_guide).setOnClickListener {
             startActivity(Intent(this, LensGuideActivity::class.java))
             drawer.closeDrawers()
@@ -532,8 +528,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_cart -> {
-                loadUrl(CART_URL)
+            R.id.action_recent -> {
+                startActivity(Intent(this, RecentActivity::class.java))
                 true
             }
             R.id.action_home -> {

@@ -9,11 +9,15 @@
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="ifRoom|collapseActionView" />
 
+    <!-- v1.6.14: "دیده‌شده‌های اخیر" in the toolbar (eye in a square),
+         in place of the cart icon; cart stays in the drawer. Declared
+         between search and home so the header reads, left to right:
+         home, recently-viewed, search. -->
     <item
-        android:id="@+id/action_cart"
-        android:icon="@drawable/ic_cart"
-        android:title="@string/nav_cart"
-        app:showAsAction="ifRoom" />
+        android:id="@+id/action_recent"
+        android:icon="@drawable/ic_eye_square"
+        android:title="@string/nav_recent"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/action_home"

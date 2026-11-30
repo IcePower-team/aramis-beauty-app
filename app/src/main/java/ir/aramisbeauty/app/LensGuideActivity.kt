@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * v1.6.13: "راهنمای لنز" — helps the user pick a Dahab lens shade.
+ * v1.6.13: "راهنمای انتخاب لنز" — helps the user pick a Dahab lens shade.
  * Two questions (natural eye color, desired mood) suggest one of the
  * shop's 5 Dahab lenses (ids 9-13, all 892,500 T); tapping a swatch in
  * "همه‌ی رنگ‌ها" shows that shade instead. Names and prices come from
