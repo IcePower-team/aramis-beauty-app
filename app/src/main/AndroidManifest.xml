@@ -68,6 +68,12 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
+        <!-- v1.6.13: lens shade guide ("راهنمای لنز") — native screen -->
+        <activity
+            android:name=".LensGuideActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
         <!-- v1.6.9: daily routine reminder. Re-registers the alarm on
              boot (alarms do not survive a reboot). -->
         <receiver
