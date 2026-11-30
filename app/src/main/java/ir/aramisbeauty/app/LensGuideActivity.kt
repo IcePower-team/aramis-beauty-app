@@ -28,8 +28,15 @@ import java.util.concurrent.TimeUnit
  * "همه‌ی رنگ‌ها" shows that shade instead. Names and prices come from
  * the catalog instantly; a background live check refreshes price/stock,
  * exactly like the deals/recent screens. Tapping the result card (or
- * its "مشاهده" button) opens the product page in the main WebView —
- * even when out of stock, so the user can reach the "خبرم کن" bell.
+ * its "مشاهده محصول" button) opens the product page in the main
+ * WebView — even when out of stock, so the user can reach the
+ * "خبرم کن" bell.
+ *
+ * v1.6.15: rebuilt to match the approved mockup exactly — liquid
+ * bubbles behind the content (layout), glossy radial-gradient
+ * swatches, the mood question + result + shade row in ONE card, the
+ * pink-bordered result card with the label inside it, and the
+ * full-width solid-pink "مشاهده محصول" button.
  */
 class LensGuideActivity : AppCompatActivity() {
 
@@ -93,7 +100,6 @@ class LensGuideActivity : AppCompatActivity() {
 
     private lateinit var content: LinearLayout
     private lateinit var resultHolder: LinearLayout
-    private lateinit var resultLabel: TextView
     private lateinit var shadesRow: LinearLayout
 
     private var selectedEye: Eye = Eye.BROWN
@@ -123,7 +129,9 @@ class LensGuideActivity : AppCompatActivity() {
 
         byId = resolveProducts(shades.map { it.productId })
 
-        val (eyeCard, eyeChipList) = makeQuestionCard("رنگ چشم طبیعیت چیه؟", eyeOptions.map { it.second }) { index ->
+        val (eyeCard, eyeChipList) = makeQuestionCard(
+            "رنگ چشم طبیعیت چیه؟", eyeOptions.map { it.second }, 14f
+        ) { index ->
             selectedEye = eyeOptions[index].first
             manualShade = null
             refreshChips()
@@ -131,7 +139,12 @@ class LensGuideActivity : AppCompatActivity() {
         }
         eyeChips = eyeChipList
         content.addView(eyeCard)
-        val (moodCard, moodChipList) = makeQuestionCard("چه حال‌وهوایی می‌خوای؟", moodOptions.map { it.second }) { index ->
+
+        // The mockup's second card holds the mood question, the result
+        // card and the shade row together.
+        val (moodCard, moodChipList) = makeMoodCard(
+            "چه حال‌وهوایی می‌خوای؟", moodOptions.map { it.second }, 12.5f
+        ) { index ->
             selectedMood = moodOptions[index].first
             manualShade = null
             refreshChips()
@@ -139,29 +152,6 @@ class LensGuideActivity : AppCompatActivity() {
         }
         moodChips = moodChipList
         content.addView(moodCard)
-
-        resultLabel = TextView(this).apply {
-            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.deals_pink))
-            textSize = 13f
-            typeface = quizFontBold
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(16)
-                bottomMargin = dp(8)
-            }
-        }
-        content.addView(resultLabel)
-        resultHolder = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        content.addView(resultHolder)
-        content.addView(makeShadesCard())
 
         refreshChips()
         renderResult()
@@ -213,7 +203,7 @@ class LensGuideActivity : AppCompatActivity() {
                 val swatch = column.getChildAt(0)
                 val shade = shades[i]
                 val selected = currentShade().productId == shade.productId
-                swatch.background = swatchDrawable(shade.swatchHex, selected)
+                swatch.background = swatchDrawable(shade.swatchHex, selected, 52)
             }
         }
     }
@@ -230,86 +220,82 @@ class LensGuideActivity : AppCompatActivity() {
         )
     }
 
+    /** One glass question card: centered bold title + a row of chips. */
     private fun makeQuestionCard(
         title: String,
         options: List<String>,
+        chipTextSize: Float,
         onPick: (Int) -> Unit
     ): Pair<LinearLayout, List<AppCompatButton>> {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(
-                this@LensGuideActivity, R.drawable.quiz_card_bg
+                this@LensGuideActivity, R.drawable.lens_card_bg
             )
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            elevation = dp(3).toFloat()
+            setPadding(dp(14), dp(16), dp(14), dp(16))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(12) }
         }
-        val titleView = TextView(this).apply {
-            text = title
-            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.burgundy_dark))
-            textSize = 15f
-            typeface = quizFontBold
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(12) }
-        }
-        card.addView(titleView)
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        val chips = options.mapIndexed { index, label ->
-            AppCompatButton(this).apply {
-                text = label
-                textSize = 12.5f
-                typeface = quizFontBold
-                isAllCaps = false
-                setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    0, dp(44), 1f
-                ).apply {
-                    marginStart = dp(3)
-                    marginEnd = dp(3)
-                }
-                setOnClickListener { onPick(index) }
-            }
-        }
-        chips.forEach { row.addView(it) }
+        card.addView(questionTitle(title))
+        val (row, chips) = chipRow(options, chipTextSize, onPick)
         card.addView(row)
         return card to chips
     }
 
-    private fun makeShadesCard(): LinearLayout {
+    /**
+     * The mockup's big second card: the mood question on top, then the
+     * pink-bordered result card, then the "همه‌ی رنگ‌ها" shade row.
+     * Builds resultHolder and shadesRow as well.
+     */
+    private fun makeMoodCard(
+        title: String,
+        options: List<String>,
+        chipTextSize: Float,
+        onPick: (Int) -> Unit
+    ): Pair<LinearLayout, List<AppCompatButton>> {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(
-                this@LensGuideActivity, R.drawable.quiz_card_bg
+                this@LensGuideActivity, R.drawable.lens_card_bg
             )
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            elevation = dp(3).toFloat()
+            setPadding(dp(14), dp(16), dp(14), dp(16))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        card.addView(questionTitle(title))
+        val (row, chips) = chipRow(options, chipTextSize, onPick)
+        card.addView(row)
+
+        resultHolder = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(16) }
         }
-        val titleView = TextView(this).apply {
+        card.addView(resultHolder)
+
+        val shadesTitle = TextView(this).apply {
             text = "همه‌ی رنگ‌ها"
             setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.burgundy_dark))
             textSize = 15f
             typeface = quizFontBold
-            gravity = Gravity.CENTER
+            gravity = Gravity.START
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(12) }
+            ).apply {
+                topMargin = dp(16)
+                bottomMargin = dp(12)
+            }
         }
-        card.addView(titleView)
+        card.addView(shadesTitle)
         shadesRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -333,8 +319,8 @@ class LensGuideActivity : AppCompatActivity() {
                 }
             }
             val swatch = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
-                background = swatchDrawable(shade.swatchHex, false)
+                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+                background = swatchDrawable(shade.swatchHex, false, 52)
             }
             val label = TextView(this).apply {
                 text = shade.shortName
@@ -352,13 +338,67 @@ class LensGuideActivity : AppCompatActivity() {
             shadesRow.addView(column)
         }
         card.addView(shadesRow)
-        return card
+        return card to chips
     }
 
-    private fun swatchDrawable(hex: String, selected: Boolean): GradientDrawable =
-        GradientDrawable().apply {
+    private fun questionTitle(title: String): TextView =
+        TextView(this).apply {
+            text = title
+            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.burgundy_dark))
+            textSize = 15f
+            typeface = quizFontBold
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) }
+        }
+
+    private fun chipRow(
+        options: List<String>,
+        chipTextSize: Float,
+        onPick: (Int) -> Unit
+    ): Pair<LinearLayout, List<AppCompatButton>> {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val chips = options.mapIndexed { index, label ->
+            AppCompatButton(this).apply {
+                text = label
+                textSize = chipTextSize
+                typeface = quizFontBold
+                isAllCaps = false
+                setPadding(0, 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    0, dp(52), 1f
+                ).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setOnClickListener { onPick(index) }
+            }
+        }
+        chips.forEach { row.addView(it) }
+        return row to chips
+    }
+
+    /**
+     * Glossy liquid swatch: radial gradient with a light spot at the
+     * top-left fading through the base color to a darker edge, like
+     * the mockup's lens drops.
+     */
+    private fun swatchDrawable(hex: String, selected: Boolean, sizeDp: Int): GradientDrawable {
+        val base = Color.parseColor(hex)
+        return GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.parseColor(hex))
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            setGradientCenter(0.35f, 0.32f)
+            gradientRadius = dp((sizeDp * 0.75).toInt()).toFloat()
+            colors = intArrayOf(lighten(base, 0.55f), base, darken(base, 0.82f))
             setStroke(
                 dp(if (selected) 3 else 2),
                 if (selected) ContextCompat.getColor(
@@ -366,11 +406,26 @@ class LensGuideActivity : AppCompatActivity() {
                 ) else Color.WHITE
             )
         }
+    }
 
+    private fun lighten(color: Int, factor: Float): Int =
+        Color.rgb(
+            (Color.red(color) + (255 - Color.red(color)) * factor).toInt(),
+            (Color.green(color) + (255 - Color.green(color)) * factor).toInt(),
+            (Color.blue(color) + (255 - Color.blue(color)) * factor).toInt()
+        )
+
+    private fun darken(color: Int, factor: Float): Int =
+        Color.rgb(
+            (Color.red(color) * factor).toInt(),
+            (Color.green(color) * factor).toInt(),
+            (Color.blue(color) * factor).toInt()
+        )
+
+    /** The mockup's result card: pink-bordered, label inside at the top,
+     * glossy swatch + name/blurb/price, then the full-width pink CTA. */
     private fun renderResult() {
         val shade = currentShade()
-        resultLabel.text =
-            if (manualShade == null) "پیشنهاد ما برای تو" else "انتخاب تو"
         resultHolder.removeAllViews()
         val product = byId[shade.productId] ?: Catalog.ShopProduct(
             shade.productId, "لنز ${shade.shortName} دهب", 892500, "",
@@ -382,12 +437,12 @@ class LensGuideActivity : AppCompatActivity() {
         val inStock = live?.inStock
 
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(
-                this@LensGuideActivity, R.drawable.quiz_card_bg
+                this@LensGuideActivity, R.drawable.lens_result_card_bg
             )
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            elevation = dp(3).toFloat()
+            setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -398,9 +453,29 @@ class LensGuideActivity : AppCompatActivity() {
             // one, so the user can reach the "خبرم کن" bell there.
             setOnClickListener { openProduct(product.url) }
         }
+        val label = TextView(this).apply {
+            text = if (manualShade == null) "پیشنهاد ما برای تو" else "انتخاب تو"
+            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.deals_pink))
+            textSize = 13f
+            typeface = quizFontBold
+            gravity = Gravity.START
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+        card.addView(label)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
         val swatch = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(84), dp(84))
-            background = swatchDrawable(shade.swatchHex, false)
+            layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+            background = swatchDrawable(shade.swatchHex, false, 88)
         }
         val middle = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -411,14 +486,14 @@ class LensGuideActivity : AppCompatActivity() {
         val name = TextView(this).apply {
             text = displayName
             setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.burgundy_dark))
-            textSize = 14f
+            textSize = 16f
             typeface = quizFontBold
             maxLines = 2
         }
         val blurb = TextView(this).apply {
             text = shade.blurb
             setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.gray_text))
-            textSize = 12f
+            textSize = 12.5f
             typeface = quizFont
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -427,8 +502,8 @@ class LensGuideActivity : AppCompatActivity() {
         }
         val price = TextView(this).apply {
             text = formatPrice(displayPrice)
-            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.gold))
-            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.burgundy_dark))
+            textSize = 16f
             typeface = quizFontBold
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -451,26 +526,25 @@ class LensGuideActivity : AppCompatActivity() {
             }
             middle.addView(badge)
         }
-        card.addView(swatch)
-        card.addView(middle)
-        if (inStock != false) {
-            val viewButton = AppCompatButton(this).apply {
-                text = "مشاهده"
-                background = ContextCompat.getDrawable(
-                    this@LensGuideActivity, R.drawable.quiz_button_outline
-                )
-                backgroundTintList = null
-                setTextColor(ContextCompat.getColor(this@LensGuideActivity, R.color.gold))
-                textSize = 13f
-                typeface = quizFontBold
-                setPadding(dp(16), 0, dp(16), 0)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)
-                ).apply { marginStart = dp(8) }
-                setOnClickListener { openProduct(product.url) }
-            }
-            card.addView(viewButton)
+        row.addView(swatch)
+        row.addView(middle)
+        card.addView(row)
+        val cta = AppCompatButton(this).apply {
+            text = "مشاهده محصول"
+            background = ContextCompat.getDrawable(
+                this@LensGuideActivity, R.drawable.lens_cta_button
+            )
+            backgroundTintList = null
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = quizFontBold
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+            ).apply { topMargin = dp(12) }
+            setOnClickListener { openProduct(product.url) }
         }
+        card.addView(cta)
         resultHolder.addView(card)
     }
 

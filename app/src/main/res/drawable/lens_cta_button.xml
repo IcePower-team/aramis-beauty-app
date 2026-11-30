@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lens guide CTA (v1.6.15): solid brand pink, full-width pill button —
+     the mockup's stretched "مشاهده محصول" button. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/deals_pink" />
+    <corners android:radius="24dp" />
+</shape>

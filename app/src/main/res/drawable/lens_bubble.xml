@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translucent liquid bubble (v1.6.15): radial white sheen fading out,
+     used as floating decoration behind the lens guide content. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerX="0.38"
+        android:centerY="0.35"
+        android:endColor="#00FFFFFF"
+        android:gradientRadius="100dp"
+        android:startColor="#73FFFFFF"
+        android:centerColor="#2EFFFFFF"
+        android:type="radial" />
+</shape>

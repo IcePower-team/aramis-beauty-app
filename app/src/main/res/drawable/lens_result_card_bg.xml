@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lens guide result card (v1.6.15): the mockup's pink-bordered card —
+     barely-pink fill with a soft brand-pink rim. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFF7F9" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/deals_pink" />
+    <corners android:radius="20dp" />
+</shape>
