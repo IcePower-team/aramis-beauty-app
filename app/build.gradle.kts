@@ -12,8 +12,8 @@ android {
         applicationId = "ir.aramisbeauty.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 39
-        versionName = "1.6.15"
+        versionCode = 40
+        versionName = "1.6.16"
     }
 
     signingConfigs {
@@ -55,4 +55,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("io.coil-kt:coil:2.7.0")
+    // v1.6.16: on-device photo search — CLIP vision encoder via ONNX
+    // Runtime (model file downloads on first use, never bundled).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 }

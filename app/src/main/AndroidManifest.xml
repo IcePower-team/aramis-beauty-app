@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -73,6 +74,23 @@
             android:name=".LensGuideActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
+
+        <!-- v1.6.16: photo search ("جستجو با عکس") — native screen -->
+        <activity
+            android:name=".PhotoSearchActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
+        <!-- v1.6.16: camera photos for photo search (cache only). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="ir.aramisbeauty.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- v1.6.9: daily routine reminder. Re-registers the alarm on
              boot (alarms do not survive a reboot). -->
