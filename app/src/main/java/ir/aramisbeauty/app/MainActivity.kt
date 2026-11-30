@@ -205,6 +205,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, LensGuideActivity::class.java))
             drawer.closeDrawers()
         }
+        findViewById<View>(R.id.row_daily_message).setOnClickListener {
+            startActivity(Intent(this, DailyMessageActivity::class.java))
+            drawer.closeDrawers()
+        }
 
         val prefs = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
 
