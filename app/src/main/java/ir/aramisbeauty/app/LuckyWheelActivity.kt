@@ -23,20 +23,22 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowCompat
-import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * v1.6.17: "گردونه‌ی شانس" — one spin per device per 24 hours.
  *
- * Nothing is decided on the phone: the spinWheel Cloud Function
- * (region europe-west1) checks the 24h cooldown against the server
- * clock, rolls the weighted segment and — on a discount win — hands
- * out one unused code from the server pool and marks it claimed.
- * The cooldown record lives in Firestore under the device's
- * ANDROID_ID, which does not change when the app is cleared or
- * reinstalled, so reinstalling cannot reset the 24h clock. The
- * phone only animates the wheel to the segment the server returned.
+ * Nothing is decided on the phone: the spin is a plain HTTPS POST to
+ * the Cloudflare Worker (aramis-wheel) which checks the 24h cooldown
+ * against the server clock, rolls the weighted segment and — on a
+ * discount win — hands out one unused code from the server-side KV
+ * pool and marks it claimed. The cooldown record lives in KV under
+ * the device's ANDROID_ID, which does not change when the app is
+ * cleared or reinstalled, so reinstalling cannot reset the 24h
+ * clock. The phone only animates the wheel to the segment the
+ * server returned.
  *
  * Segments (server weights): پوچ 40.4%، پیام روزانه 20%، محصول شانس
  * روز 15%، چرخش دیگه 10%، فال زیبایی 10%، تخفیف 5% 3%، تخفیف 7%
@@ -118,49 +120,60 @@ class LuckyWheelActivity : AppCompatActivity() {
         spinButton.isEnabled = false
         hintText.text = "در حال چرخش..."
 
-        Firebase.functions(FUNCTIONS_REGION)
-            .getHttpsCallable("spinWheel")
-            .call(mapOf("deviceId" to deviceId))
-            .addOnSuccessListener { result -> onSpinResult(result.getData()) }
-            .addOnFailureListener {
-                spinning = false
-                spinButton.isEnabled = true
-                hintText.text = "برای چرخوندن گردونه اینترنت لازمه"
-                Toast.makeText(
-                    this, "وصل نشد؛ اینترنت رو چک کن و دوباره امتحان کن",
-                    Toast.LENGTH_SHORT
-                ).show()
+        Thread {
+            try {
+                val conn = (URL(WORKER_URL).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                val body = JSONObject().put("deviceId", deviceId).toString()
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val response = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+                val json = JSONObject(response)
+                handler.post { onSpinResult(json) }
+            } catch (e: Exception) {
+                handler.post {
+                    spinning = false
+                    spinButton.isEnabled = true
+                    hintText.text = "برای چرخوندن گردونه اینترنت لازمه"
+                    Toast.makeText(
+                        this, "وصل نشد؛ اینترنت رو چک کن و دوباره امتحان کن",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
+        }.start()
     }
 
-    private fun onSpinResult(data: Any?) {
-        val map = data as? Map<*, *> ?: run {
-            spinning = false
-            spinButton.isEnabled = true
-            hintText.text = "خطا پیش اومد؛ دوباره امتحان کن"
-            return
-        }
-        val allowed = map["allowed"] as? Boolean ?: false
-        val nextInMs = (map["nextSpinInMs"] as? Number)?.toLong() ?: DAY_MS
-        if (!allowed) {
-            prefs().edit()
-                .putLong(KEY_NEXT_SPIN, System.currentTimeMillis() + nextInMs)
-                .apply()
+    /** Worker contract: {"result": segment | "too_soon", "code",
+     * "percent", "nextSpinAt": epoch ms}. "too_soon" maps to the
+     * countdown state using the server's nextSpinAt. */
+    private fun onSpinResult(json: JSONObject) {
+        val result = json.optString("result", "empty")
+        val nextSpinAt = json.optLong("nextSpinAt", 0L)
+        prefs().edit()
+            .putLong(
+                KEY_NEXT_SPIN,
+                if (nextSpinAt > 0) nextSpinAt
+                else System.currentTimeMillis() + DAY_MS
+            )
+            .apply()
+        if (result == "too_soon") {
             spinning = false
             Toast.makeText(this, "هنوز وقتش نشده", Toast.LENGTH_SHORT).show()
             refreshCountdown()
             return
         }
-        prefs().edit()
-            .putLong(KEY_NEXT_SPIN, System.currentTimeMillis() + nextInMs)
-            .apply()
-        val segment = map["segment"] as? String ?: "empty"
-        val code = map["code"] as? String
-        val percent = (map["percent"] as? Number)?.toInt()
+        val code = if (json.isNull("code")) null else json.optString("code", null)
+        val percent = if (json.isNull("percent")) null else json.optInt("percent")
 
-        val sliceIndex = SLICES.indexOfFirst { it.first == segment }
+        val sliceIndex = SLICES.indexOfFirst { it.first == result }
             .takeIf { it >= 0 } ?: SLICES.indexOfFirst { it.first == "empty" }
-        animateToSlice(sliceIndex) { showResult(segment, code, percent) }
+        animateToSlice(sliceIndex) { showResult(result, code, percent) }
     }
 
     /** 5 full turns, then land the winning slice's center on the
@@ -336,7 +349,8 @@ class LuckyWheelActivity : AppCompatActivity() {
         private const val KEY_LAST_CODE = "last_code"
         private const val KEY_LAST_PERCENT = "last_percent"
         private const val DAY_MS = 24L * 60 * 60 * 1000
-        private const val FUNCTIONS_REGION = "europe-west1"
+        private const val WORKER_URL =
+            "https://aramis-wheel.cipherconf.workers.dev/spin"
 
         /** Slice order clockwise from the top (pointer at the top). */
         private val SLICES = listOf(
