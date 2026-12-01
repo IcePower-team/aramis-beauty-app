@@ -213,6 +213,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, LuckyWheelActivity::class.java))
             drawer.closeDrawers()
         }
+        findViewById<View>(R.id.row_weather_style).setOnClickListener {
+            startActivity(Intent(this, WeatherStyleActivity::class.java))
+            drawer.closeDrawers()
+        }
 
         val prefs = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
 

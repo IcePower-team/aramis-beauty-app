@@ -1,0 +1,13 @@
+<!-- v1.6.20: sky gradient for the weather card on the
+     "استایل امروز" screen — soft blue fading to peach, like the
+     approved mockup. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#A9D6E8"
+        android:centerColor="#EFD9D9"
+        android:endColor="#FBDCC3"
+        android:type="linear" />
+    <corners android:radius="16dp" />
+</shape>

@@ -17,6 +17,13 @@
 //            "fortune"|"disc5"|"disc7"|"disc15", "code": "<CODE>"|null,
 //            "percent": 5|7|15|null, "nextSpinAt": <epoch ms>}
 // A discount win with an empty pool falls back to "empty".
+//
+// Guestbook (ariovila invitation) — added 2026-12-01:
+// Endpoint: POST /wish  {"name": "<optional>", "message": "<required>"}
+// The form on ariovila.rozblog.com posts here; wishes are stored in the
+// ARIOVILA_WISHES KV namespace and forwarded to Mahdi's Telegram by a
+// cron job on the VM (the Worker holds no Telegram token). Max 5 wishes
+// per IP per hour. Response: {"ok": true}.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,9 +72,121 @@ async function claimCode(env, percent, deviceId, now) {
   return null;
 }
 
+// ---- Guestbook (/wish) ----
+// Only the invitation site may post wishes; anything else gets no CORS.
+const WISH_ORIGIN = 'https://ariovila.rozblog.com';
+
+function corsHeaders(origin) {
+  const h = { 'Content-Type': 'application/json' };
+  if (origin === WISH_ORIGIN) {
+    h['Access-Control-Allow-Origin'] = WISH_ORIGIN;
+    h['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type';
+  }
+  return h;
+}
+
+function wishJson(obj, status, origin) {
+  return new Response(JSON.stringify(obj), { status, headers: corsHeaders(origin) });
+}
+
+async function handleWish(request, env, origin) {
+  if (request.method !== 'POST') return wishJson({ error: 'method' }, 405, origin);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return wishJson({ error: 'bad json' }, 400, origin);
+  }
+  const message = (body.message || '').toString().trim();
+  const name = (body.name || '').toString().trim().slice(0, 50);
+  if (!message || message.length > 500) {
+    return wishJson({ error: 'message required (max 500 chars)' }, 400, origin);
+  }
+  // Max 5 wishes per IP per hour (KV counter, 1h TTL).
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rlKey = 'rl:' + ip;
+  const count = parseInt((await env.ARIOVILA_WISHES.get(rlKey)) || '0', 10);
+  if (count >= 5) return wishJson({ error: 'too many' }, 429, origin);
+  await env.ARIOVILA_WISHES.put(rlKey, String(count + 1), { expirationTtl: 3600 });
+  const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  await env.ARIOVILA_WISHES.put(
+    'wish:' + id,
+    JSON.stringify({ name, message, ts: Date.now() }),
+  );
+  return wishJson({ ok: true }, 200, origin);
+}
+
+// ---- Weather proxy (/weather) — added 2026-12-02 for the app's
+// "استایل امروز" screen. GET /weather?lat=<n>&lon=<n> proxies
+// Open-Meteo (free, no key) so the app only ever talks to our own
+// domain (reachable in Iran without a VPN); the phone never calls
+// Open-Meteo directly. Response:
+// {"temp": 24.1, "feelsLike": 26.0, "humidity": 35, "wind": 12.0,
+//  "code": 0, "isDay": 1, "sunset": "19:45"}
+// code is the WMO weather code; sunset is local HH:MM.
+async function handleWeather(request) {
+  const url = new URL(request.url);
+  const lat = parseFloat(url.searchParams.get('lat') || '');
+  const lon = parseFloat(url.searchParams.get('lon') || '');
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return new Response(JSON.stringify({ error: 'lat/lon required' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+    });
+  }
+  const api =
+    'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) +
+    '&longitude=' + lon.toFixed(2) +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+    '&daily=sunset&timezone=auto&forecast_days=1';
+  let data;
+  try {
+    const res = await fetch(api, { headers: { 'User-Agent': 'aramis-beauty-app/1.0' } });
+    if (!res.ok) throw new Error('upstream ' + res.status);
+    data = await res.json();
+  } catch {
+    return new Response(JSON.stringify({ error: 'weather unavailable' }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+    });
+  }
+  const cur = data.current || {};
+  const sunsetRaw = (data.daily && data.daily.sunset && data.daily.sunset[0]) || '';
+  const sunset = sunsetRaw ? sunsetRaw.slice(11, 16) : '';
+  return new Response(JSON.stringify({
+    temp: cur.temperature_2m ?? null,
+    feelsLike: cur.apparent_temperature ?? null,
+    humidity: cur.relative_humidity_2m ?? null,
+    wind: cur.wind_speed_10m ?? null,
+    code: cur.weather_code ?? null,
+    isDay: cur.is_day ?? 1,
+    sunset,
+  }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = request.headers.get('Origin') || '';
+    // CORS preflight for the guestbook form on ariovila.rozblog.com
+    if (request.method === 'OPTIONS') {
+      if (url.pathname === '/weather') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, OPTIONS',
+          },
+        });
+      }
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+    if (url.pathname === '/wish') return handleWish(request, env, origin);
+    if (url.pathname === '/weather') return handleWeather(request);
     if (request.method !== 'POST' || url.pathname !== '/spin') {
       return new Response('Not found', { status: 404 });
     }
