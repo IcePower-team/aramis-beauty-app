@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.6.17: the pink circular "بچرخون" button in the wheel center. -->
+<!-- v1.6.18: the pink circular "بچرخون" button in the wheel center —
+     glossy radial pink (light spot top-left, darker rim) with a gold
+     ring, like the approved mockup. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="@color/deals_pink" />
+    <gradient
+        android:centerX="0.38"
+        android:centerY="0.32"
+        android:endColor="#9E1B47"
+        android:centerColor="@color/deals_pink"
+        android:gradientRadius="48dp"
+        android:startColor="#F27BA0"
+        android:type="radial" />
     <stroke
-        android:width="3dp"
-        android:color="@android:color/white" />
+        android:width="4dp"
+        android:color="@color/gold" />
 </shape>

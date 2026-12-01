@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.18: fixed top-left sheen over the wheel — a separate overlay
+     View (not drawn in WheelView) so the light stays put while the
+     wheel rotates. Radial white sheen fading out, like lens_bubble. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:centerX="0.34"
+        android:centerY="0.28"
+        android:endColor="#00FFFFFF"
+        android:centerColor="#1AFFFFFF"
+        android:gradientRadius="220dp"
+        android:startColor="#66FFFFFF"
+        android:type="radial" />
+</shape>

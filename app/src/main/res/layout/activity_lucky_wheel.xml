@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.6.17: "گردونه‌ی شانس" — light glass screen like the lens guide
+<!-- v1.6.18: "گردونه‌ی شانس" — light glass screen like the lens guide
      and the daily message. The wheel is 8 equal slices; the pointer
-     sits at the top; the spin button is the pink circle in the middle. -->
+     sits at the top; the spin button is the pink circle in the middle.
+     A fixed gloss overlay (wheel_gloss) sits above the wheel so the
+     light stays put while it rotates. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -34,6 +36,14 @@
             android:layout_gravity="bottom|end"
             android:layout_marginBottom="-90dp"
             android:layout_marginEnd="-80dp"
+            android:background="@drawable/lens_bubble" />
+
+        <View
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:layout_gravity="top|start"
+            android:layout_marginTop="180dp"
+            android:layout_marginStart="-30dp"
             android:background="@drawable/lens_bubble" />
     </FrameLayout>
 
@@ -122,6 +132,12 @@
                         android:layout_width="340dp"
                         android:layout_height="340dp" />
 
+                    <!-- Fixed top-left sheen (non-rotating overlay). -->
+                    <View
+                        android:layout_width="340dp"
+                        android:layout_height="340dp"
+                        android:background="@drawable/wheel_gloss" />
+
                     <ImageView
                         android:id="@+id/wheel_pointer"
                         android:layout_width="34dp"
@@ -129,8 +145,7 @@
                         android:layout_gravity="top|center_horizontal"
                         android:layout_marginTop="-4dp"
                         android:contentDescription="نشانگر"
-                        android:src="@drawable/ic_pointer"
-                        android:tint="@color/gold" />
+                        android:src="@drawable/ic_pointer" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/wheel_spin"

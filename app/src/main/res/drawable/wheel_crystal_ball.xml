@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- v1.6.18: golden crystal ball on its stand, for the fortune
+         dialog — radial gold gloss with a white highlight spot. -->
+    <path
+        android:fillColor="#A67C1A"
+        android:pathData="M22,50 L42,50 L44,56 Q44,60 40,60 L24,60 Q20,60 20,56 Z" />
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M26,46 L38,46 L40,50 L24,50 Z" />
+    <path android:pathData="M32,6 a26,26 0 1,0 0.1,0 Z">
+        <gradient
+            android:type="radial"
+            android:centerX="26"
+            android:centerY="22"
+            android:gradientRadius="30"
+            android:startColor="#FFF8DC"
+            android:centerColor="#EFCF7A"
+            android:endColor="#C9A227" />
+    </path>
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M24,18 a3.5,3.5 0 1,0 0.1,0 Z" />
+</vector>

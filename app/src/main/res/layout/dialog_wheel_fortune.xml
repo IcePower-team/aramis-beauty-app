@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.18: fortune-only result popup — white card with a gold rim,
+     crystal ball overlapping the top edge, gold divider, larger
+     fortune text and gold sparkles near the top corners. Used only
+     for the "فال زیبایی" branch; پوچ / چرخش دیگه keep the generic
+     dialog_wheel_result. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="34dp"
+        android:background="@drawable/wheel_fortune_card_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:id="@+id/fortune_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/vazirmatn"
+            android:text="فال زیبایی"
+            android:textColor="@color/burgundy_dark"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="48dp"
+            android:layout_height="2dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/gold" />
+
+        <TextView
+            android:id="@+id/fortune_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="@font/vazirmatn"
+            android:gravity="center"
+            android:text="امروز روز خوبیه برای یه رژ جدید."
+            android:textColor="#3A2A2E"
+            android:textSize="17sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/fortune_ok"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/lens_cta_button"
+            android:fontFamily="@font/vazirmatn"
+            android:text="باشه"
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Crystal ball overlapping the card's top edge. -->
+    <ImageView
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="top|center_horizontal"
+        android:contentDescription="گوی فال"
+        android:src="@drawable/wheel_crystal_ball" />
+
+    <!-- Gold sparkles near the card's top corners. -->
+    <ImageView
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="22dp"
+        android:layout_marginStart="26dp"
+        android:src="@drawable/ic_sparkle"
+        android:tint="@color/gold" />
+
+    <ImageView
+        android:layout_width="13dp"
+        android:layout_height="13dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="30dp"
+        android:layout_marginEnd="26dp"
+        android:src="@drawable/ic_sparkle"
+        android:tint="@color/gold" />
+</FrameLayout>

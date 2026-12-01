@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.18: fortune dialog card — white fill with a thin gold rim,
+     like the mockup's "فال زیبایی" card. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/gold" />
+    <corners android:radius="20dp" />
+</shape>

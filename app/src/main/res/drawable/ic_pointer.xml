@@ -3,8 +3,17 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- v1.6.17: gold pointer triangle, apex down, sits on the wheel. -->
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M12,22 L3,4 L21,4 Z" />
+    <!-- v1.6.18: gold pointer triangle, apex down — metallic gradient
+         (light gold top to deep gold tip), sits on the wheel. -->
+    <path android:pathData="M12,22 L3,4 L21,4 Z">
+        <gradient
+            android:type="linear"
+            android:startX="12"
+            android:startY="4"
+            android:endX="12"
+            android:endY="22"
+            android:startColor="#F6D98A"
+            android:centerColor="#C9A227"
+            android:endColor="#8C6D1F" />
+    </path>
 </vector>

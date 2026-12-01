@@ -28,7 +28,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * v1.6.17: "گردونه‌ی شانس" — one spin per device per 24 hours.
+ * v1.6.18: "گردونه‌ی شانس" — one spin per device per 24 hours.
+ * Redesign to the approved mockup: glossy wheel, gold rim, crystal
+ * ball fortune card.
  *
  * Nothing is decided on the phone: the spin is a plain HTTPS POST to
  * the Cloudflare Worker (aramis-wheel) which checks the 24h cooldown
@@ -217,10 +219,7 @@ class LuckyWheelActivity : AppCompatActivity() {
                     "همین الان دوباره بچرخون."
                 )
             }
-            "fortune" -> resultDialog(
-                "فال زیبایی",
-                FORTUNES.random()
-            )
+            "fortune" -> fortuneDialog(FORTUNES.random())
             "disc5", "disc7", "disc15" -> {
                 if (code != null && percent != null) {
                     prefs().edit()
@@ -252,6 +251,19 @@ class LuckyWheelActivity : AppCompatActivity() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         startActivity(intent)
+    }
+
+    /** Fortune gets its own card (crystal ball, gold rim) — the
+     * generic result dialog stays for پوچ / چرخش دیگه. */
+    private fun fortuneDialog(message: String) {
+        val dialog = Dialog(this)
+        dialog.setContentView(R.layout.dialog_wheel_fortune)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.findViewById<TextView>(R.id.fortune_message).text = message
+        dialog.findViewById<AppCompatButton>(R.id.fortune_ok).setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun resultDialog(title: String, message: String) {
