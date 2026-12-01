@@ -125,7 +125,8 @@
                 <FrameLayout
                     android:layout_width="340dp"
                     android:layout_height="340dp"
-                    android:layout_gravity="center">
+                    android:layout_gravity="center"
+                    android:clipChildren="false">
 
                     <ir.aramisbeauty.app.WheelView
                         android:id="@+id/wheel_view"
@@ -140,11 +141,12 @@
 
                     <ImageView
                         android:id="@+id/wheel_pointer"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:layout_gravity="top|center_horizontal"
-                        android:layout_marginTop="-4dp"
+                        android:layout_marginTop="-10dp"
                         android:contentDescription="نشانگر"
+                        android:elevation="4dp"
                         android:src="@drawable/ic_pointer" />
 
                     <androidx.appcompat.widget.AppCompatButton

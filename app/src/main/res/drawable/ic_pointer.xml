@@ -3,17 +3,16 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- v1.6.18: gold pointer triangle, apex down — metallic gradient
-         (light gold top to deep gold tip), sits on the wheel. -->
-    <path android:pathData="M12,22 L3,4 L21,4 Z">
-        <gradient
-            android:type="linear"
-            android:startX="12"
-            android:startY="4"
-            android:endX="12"
-            android:endY="22"
-            android:startColor="#F6D98A"
-            android:centerColor="#C9A227"
-            android:endColor="#8C6D1F" />
-    </path>
+    <!-- v1.6.19: solid-fill gold pointer triangle, apex down.
+         No <gradient>: the gradient fill rendered transparent on the
+         device, so the pointer was completely invisible. Dark outline
+         + light inner sheen keep it visible against the gold rim. -->
+    <path
+        android:pathData="M12,22 L3,4 L21,4 Z"
+        android:fillColor="#C9A227"
+        android:strokeColor="#8C6D1F"
+        android:strokeWidth="1.2" />
+    <path
+        android:pathData="M12,10 L7.5,5.5 L16.5,5.5 Z"
+        android:fillColor="#F6D98A" />
 </vector>
