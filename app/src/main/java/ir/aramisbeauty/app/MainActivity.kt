@@ -243,20 +243,22 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putBoolean("drawer_features_expanded", expanded).apply()
         }
 
-        // Live countdown chip on the deals row (cached deals only; hidden
-        // until the deals have been fetched once, and after they end).
-        // Ticks once a second, same as the DealsActivity countdown.
+        // Live countdown chip on the discounts row (cached discounts
+        // only; hidden until they have been fetched once, and when
+        // nothing expires). Counts down to the soonest discount
+        // expiry. Ticks once a second, like the old deals countdown.
         val dealsChip = findViewById<TextView>(R.id.deals_countdown_chip)
         val chipHandler = Handler(Looper.getMainLooper())
         dealsChipHandler = chipHandler
         val dealsChipTick = object : Runnable {
             override fun run() {
                 try {
-                    val cfg = RemoteDeals.loadCached(this@MainActivity)
-                    if (cfg == null) {
+                    val cfg = RemoteDiscounts.loadCached(this@MainActivity)
+                    val nearest = cfg?.nearestExpiryMillis ?: 0L
+                    if (cfg == null || nearest == 0L) {
                         dealsChip.visibility = View.GONE
                     } else {
-                        val remaining = cfg.endsAtMillis - System.currentTimeMillis()
+                        val remaining = nearest - System.currentTimeMillis()
                         if (remaining <= 0) {
                             dealsChip.visibility = View.GONE
                         } else {
