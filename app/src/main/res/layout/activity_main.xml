@@ -640,6 +640,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="56dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="#2E000000" />
+
                 <LinearLayout
                     android:id="@+id/row_weather_style"
                     android:layout_width="match_parent"
@@ -676,13 +684,6 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="56dp"
-                    android:layout_marginEnd="12dp"
-                    android:background="#2E000000" />
             </LinearLayout>
         </LinearLayout>
             </LinearLayout>

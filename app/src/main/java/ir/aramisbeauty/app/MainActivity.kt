@@ -135,6 +135,10 @@ class MainActivity : AppCompatActivity() {
                 return if (host == "aramis-beauty.ir" || host.endsWith(".aramis-beauty.ir")
                     || host.endsWith("zarinpal.com") || host.endsWith("snapppay.ir")
                     || host == "shaparak.ir" || host.endsWith(".shaparak.ir")) {
+                    // v1.6.21: record the tap for "دیده‌شده‌های اخیر"
+                    // right away — the page-finish recording below
+                    // stays as the second path.
+                    maybeRecordProduct(url)
                     false // stay inside the app
                 } else {
                     openExternal(url)
@@ -555,6 +559,17 @@ class MainActivity : AppCompatActivity() {
             }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    // v1.6.21: pull a product id out of a shop URL and record the
+    // view for "دیده‌شده‌های اخیر". Recording is idempotent
+    // (re-opening moves the product to the front), so calling it
+    // both on tap and on page finish is safe.
+    private fun maybeRecordProduct(url: String?) {
+        val id = Regex("^https://aramis-beauty\\.ir/product/(\\d+)")
+            .find(url?.trim() ?: return)
+            ?.groupValues?.getOrNull(1)?.toIntOrNull() ?: return
+        RecentViews.record(this, id)
     }
 
     // "خبرم کن": the toolbar bell is only visible on a product page

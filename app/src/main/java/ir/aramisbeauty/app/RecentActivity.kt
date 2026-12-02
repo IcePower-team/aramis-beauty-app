@@ -41,6 +41,7 @@ class RecentActivity : AppCompatActivity() {
     private lateinit var clearAllView: TextView
 
     private var currentIds: List<Int> = emptyList()
+    private var displayedIds: List<Int> = emptyList()
 
     private data class RecentItem(
         val product: Catalog.ShopProduct,
@@ -80,6 +81,20 @@ class RecentActivity : AppCompatActivity() {
         if (products.isNotEmpty()) {
             Thread { liveCheck(products) }.start()
         }
+        // v1.6.21: the bundled snapshot lags behind the site — products
+        // added after it (e.g. 506-514) were recorded but silently
+        // dropped here, because this screen only read the cached
+        // catalog and never refreshed it (only the advisor and the
+        // routine fetched it). Refresh it now and re-render if more
+        // ids resolve; the live check then runs on the fuller list.
+        Thread {
+            RemoteCatalog.fetch(this) ?: return@Thread
+            val resolved = resolveProducts(currentIds)
+            if (resolved.map { it.id } != products.map { it.id }) {
+                handler.post { renderItems(resolved.map { RecentItem(it, null, null, null) }) }
+                if (resolved.isNotEmpty()) liveCheck(resolved)
+            }
+        }.start()
     }
 
     /** Resolve the recorded ids against the full catalog (bundled
@@ -94,6 +109,7 @@ class RecentActivity : AppCompatActivity() {
     }
 
     private fun renderItems(items: List<RecentItem>) {
+        displayedIds = items.map { it.product.id }
         productsContainer.removeAllViews()
         if (items.isEmpty()) {
             val empty = TextView(this).apply {
@@ -127,7 +143,11 @@ class RecentActivity : AppCompatActivity() {
                 if (live == null) RecentItem(product, null, null, null)
                 else RecentItem(product, live.name, live.priceToman, live.inStock)
             }
-            handler.post { renderItems(items) }
+            // Only paint if this list is still the one on screen —
+            // a catalog refresh may have replaced it meanwhile.
+            handler.post {
+                if (products.map { it.id } == displayedIds) renderItems(items)
+            }
         } finally {
             pool.shutdown()
         }
