@@ -30,10 +30,9 @@ import kotlin.math.roundToInt
  * (RemoteDiscounts), regenerated from the site's live discount fields,
  * so it always shows the products whose panel discount is actually
  * active, each with its own percent and expiry. There is no single
- * countdown anymore: expiries differ per product, so an item that ends
- * within 30 days shows how many days are left, and the drawer chip
- * counts down to the soonest expiry. Prices and stock are re-checked
- * live from the site at display time; the old price is derived from
+ * countdown anymore: expiries differ per product (Mahdi asked
+ * 2026-12-02 to drop the hourglass/days countdown entirely).
+ * Prices and stock are re-checked live from the site at display time; the old price is derived from
  * the live selling price and the panel percent. Tapping a card opens
  * its site page in the main WebView — even an out-of-stock one, so the
  * user can reach the "خبرم کن" bell there.
@@ -67,15 +66,6 @@ class DealsActivity : AppCompatActivity() {
                 val live = livePriceToman ?: return null
                 if (discountPct <= 0 || discountPct >= 100) return null
                 return (live / (1.0 - discountPct / 100.0)).roundToInt()
-            }
-        /** Days left, rounded up; null when no expiry or far away. */
-        val daysLeft: Long?
-            get() {
-                if (endsAtMillis <= 0) return null
-                val remaining = endsAtMillis - System.currentTimeMillis()
-                if (remaining <= 0) return 0L
-                val days = (remaining + 86399999L) / 86400000L
-                return if (days <= 30) days else null
             }
     }
 
@@ -260,20 +250,6 @@ class DealsActivity : AppCompatActivity() {
             ).apply { topMargin = dp(2) }
         }
         middle.addView(price)
-        item.daysLeft?.let { days ->
-            val left = TextView(this).apply {
-                text = if (days <= 0) "امروز تمام می‌شود"
-                else "⏳ ${faDigits(days.toInt())} روز مانده"
-                setTextColor(ContextCompat.getColor(this@DealsActivity, R.color.gray_text))
-                textSize = 12f
-                typeface = quizFont
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(2) }
-            }
-            middle.addView(left)
-        }
         if (item.inStock == false) {
             val badge = TextView(this).apply {
                 text = "ناموجود"

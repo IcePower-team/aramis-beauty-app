@@ -1,10 +1,6 @@
 package ir.aramisbeauty.app
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.Keyframe
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.app.Dialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -83,10 +79,6 @@ class MainActivity : AppCompatActivity() {
     private var splashOffline = false
     private var splashStartTime = 0L
     private val splashHandler = Handler(Looper.getMainLooper())
-    private var dealsChipHandler: Handler? = null
-    // Pink heartbeat pulse on the deals countdown chip (see
-    // setDealsChipPulse); cancelled in onDestroy.
-    private var dealsChipPulse: Animator? = null
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
 
@@ -242,38 +234,6 @@ class MainActivity : AppCompatActivity() {
             setFeaturesExpanded(expanded)
             prefs.edit().putBoolean("drawer_features_expanded", expanded).apply()
         }
-
-        // Live countdown chip on the discounts row (cached discounts
-        // only; hidden until they have been fetched once, and when
-        // nothing expires). Counts down to the soonest discount
-        // expiry. Ticks once a second, like the old deals countdown.
-        val dealsChip = findViewById<TextView>(R.id.deals_countdown_chip)
-        val chipHandler = Handler(Looper.getMainLooper())
-        dealsChipHandler = chipHandler
-        val dealsChipTick = object : Runnable {
-            override fun run() {
-                try {
-                    val cfg = RemoteDiscounts.loadCached(this@MainActivity)
-                    val nearest = cfg?.nearestExpiryMillis ?: 0L
-                    if (cfg == null || nearest == 0L) {
-                        dealsChip.visibility = View.GONE
-                    } else {
-                        val remaining = nearest - System.currentTimeMillis()
-                        if (remaining <= 0) {
-                            dealsChip.visibility = View.GONE
-                        } else {
-                            dealsChip.visibility = View.VISIBLE
-                            dealsChip.text = formatDealsChip(remaining)
-                        }
-                    }
-                } catch (_: Exception) {
-                    dealsChip.visibility = View.GONE
-                }
-                setDealsChipPulse(dealsChip, dealsChip.visibility == View.VISIBLE)
-                chipHandler.postDelayed(this, 1000)
-            }
-        }
-        chipHandler.post(dealsChipTick)
 
         // Login / register buttons in the drawer header
         val header = findViewById<View>(R.id.drawer_header)
@@ -714,68 +674,6 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(url)
     }
 
-    // Pink heartbeat pulse on the deals countdown chip: a slow lub-dub
-    // (scale + alpha) repeating about once every 1.6s — one double beat,
-    // then a rest, so it reads as a heartbeat rather than a blink.
-    // Runs only while the chip is visible; the once-a-second countdown
-    // tick only sets the text, so it never fights the animation.
-    // Transform-only animation on one small view: cheap on battery.
-    private fun setDealsChipPulse(chip: TextView, running: Boolean) {
-        if (running) {
-            if (dealsChipPulse?.isRunning == true) return
-            // Heartbeat keyframes: beat (up-down), smaller beat, rest.
-            val scaleX = PropertyValuesHolder.ofKeyframe(
-                "scaleX",
-                Keyframe.ofFloat(0f, 1f),
-                Keyframe.ofFloat(0.08f, 1.12f),
-                Keyframe.ofFloat(0.16f, 1f),
-                Keyframe.ofFloat(0.24f, 1.07f),
-                Keyframe.ofFloat(0.32f, 1f),
-                Keyframe.ofFloat(1f, 1f)
-            )
-            val scaleY = PropertyValuesHolder.ofKeyframe(
-                "scaleY",
-                Keyframe.ofFloat(0f, 1f),
-                Keyframe.ofFloat(0.08f, 1.12f),
-                Keyframe.ofFloat(0.16f, 1f),
-                Keyframe.ofFloat(0.24f, 1.07f),
-                Keyframe.ofFloat(0.32f, 1f),
-                Keyframe.ofFloat(1f, 1f)
-            )
-            val alpha = PropertyValuesHolder.ofKeyframe(
-                "alpha",
-                Keyframe.ofFloat(0f, 1f),
-                Keyframe.ofFloat(0.08f, 0.88f),
-                Keyframe.ofFloat(0.16f, 1f),
-                Keyframe.ofFloat(0.24f, 0.94f),
-                Keyframe.ofFloat(0.32f, 1f),
-                Keyframe.ofFloat(1f, 1f)
-            )
-            dealsChipPulse = ObjectAnimator.ofPropertyValuesHolder(chip, scaleX, scaleY, alpha).apply {
-                duration = 1600
-                repeatCount = ObjectAnimator.INFINITE
-                start()
-            }
-        } else {
-            dealsChipPulse?.cancel()
-            dealsChipPulse = null
-            chip.scaleX = 1f
-            chip.scaleY = 1f
-            chip.alpha = 1f
-        }
-    }
-
-    /** Compact countdown for the deals drawer chip: «⏳ ۲ روز» or «⏳ ۱۲:۳۴:۵۶». */
-    private fun formatDealsChip(millis: Long): String {
-        val totalSeconds = millis / 1000
-        val days = totalSeconds / 86400
-        if (days > 0) return "⏳ ${toFaDigits(days.toString())} روز"
-        val hours = (totalSeconds % 86400) / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        val seconds = totalSeconds % 60
-        return "⏳ ${toFaDigits("%02d:%02d:%02d".format(hours, minutes, seconds))}"
-    }
-
     private fun openExternal(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -785,9 +683,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        dealsChipHandler?.removeCallbacksAndMessages(null)
-        dealsChipPulse?.cancel()
-        dealsChipPulse = null
         webView.destroy()
         super.onDestroy()
     }

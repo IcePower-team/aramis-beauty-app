@@ -34,12 +34,7 @@ object RemoteDiscounts {
     data class DiscountsConfig(
         val title: String,
         val items: List<DiscountItem>
-    ) {
-        /** Soonest expiry among the items, or 0 when nothing expires. */
-        val nearestExpiryMillis: Long
-            get() = items.mapNotNull { it.endsAtMillis.takeIf { e -> e > 0 } }
-                .minOrNull() ?: 0L
-    }
+    )
 
     /** Load the cached remote discounts, if any. */
     fun loadCached(context: Context): DiscountsConfig? {
