@@ -48,7 +48,7 @@ class DealsActivity : AppCompatActivity() {
     private lateinit var productsContainer: LinearLayout
 
     private var config: RemoteDiscounts.DiscountsConfig? = null
-    private var currentProducts: List<Catalog.ShopProduct> = emptyList()
+    private var currentProducts: List<Pair<Catalog.ShopProduct, RemoteDiscounts.DiscountItem>> = emptyList()
 
     private data class DealItem(
         val product: Catalog.ShopProduct,
@@ -170,7 +170,7 @@ class DealsActivity : AppCompatActivity() {
             // Only paint if this list is still the one on screen —
             // a config refresh may have replaced it meanwhile.
             handler.post {
-                if (products.map { it.first.id } == currentProducts.map { it.id }) {
+                if (products.map { it.first.id } == currentProducts.map { it.first.id }) {
                     renderProducts(rendered)
                 }
             }
