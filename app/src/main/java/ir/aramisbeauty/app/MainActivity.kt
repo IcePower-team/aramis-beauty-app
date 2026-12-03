@@ -1,16 +1,13 @@
 package ir.aramisbeauty.app
 
 import android.Manifest
-import android.app.Dialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
-import android.graphics.drawable.ColorDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -48,7 +45,6 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.farsitel.bazaar.updater.BazaarUpdater
 import com.farsitel.bazaar.updater.OnUpdateResult
 import com.farsitel.bazaar.updater.UpdateResult
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class MainActivity : AppCompatActivity() {
@@ -68,7 +64,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var swipe: SwipeRefreshLayout
     private var headerView: View? = null
-    private var updateDialog: Dialog? = null
     // v1.6.29: in-app update state. The hamburger arrow paints a red
     // dot while an update is available; pendingUpdateInfo is the last
     // update.json result (drives the drawer row + the sheet); the
@@ -609,19 +604,19 @@ class MainActivity : AppCompatActivity() {
     // ---- In-app update (remote config -> Cafe Bazaar) ----
     //
     // v1.6.9: on every open, update.json is fetched from the repo (same
-    // hosting as catalog.json). When its latest_version_code is higher
-    // than the installed versionCode, a dialog offers the update. No
-    // APK is downloaded here — Bazaar rejects REQUEST_INSTALL_PACKAGES,
-    // so updates come only from Bazaar.
-    // v1.6.29: the check also drives the hamburger red dot and the
-    // drawer's "به‌روزرسانی" row (update available, or "به‌روز (X)"
-    // when current), and the update itself goes through Bazaar's
-    // official BazaarUpdater SDK from the bottom sheet: its check
-    // confirms Bazaar really has the update, then updateApplication
-    // hands off to Bazaar. A fetch failure is silent: no popup, the
-    // app works normally. "Later" remembers the dismissed version,
-    // so it does not nag on every open; a forced update has no
-    // "Later" button at all.
+    // hosting as catalog.json). No APK is downloaded here — Bazaar
+    // rejects REQUEST_INSTALL_PACKAGES, so updates come only from
+    // Bazaar.
+    // v1.6.29: the check ONLY refreshes the hamburger red dot and
+    // the drawer's "به‌روزرسانی" row (update available, or
+    // "به‌روز (X)" when current) — silently. There is NO popup on
+    // app open any more (removed at Mahdi's call); the dot + row +
+    // bottom sheet are the only update discovery path. The update
+    // itself goes through Bazaar's official BazaarUpdater SDK from
+    // the bottom sheet: its check confirms Bazaar really has the
+    // update, then updateApplication hands off to Bazaar. A fetch
+    // failure is silent: the app works normally. The update.json
+    // "forced" flag is inert for now — nothing auto-opens.
 
     private fun checkForUpdate() {
         Thread {
@@ -631,14 +626,8 @@ class MainActivity : AppCompatActivity() {
                 info.latestVersionCode > currentVersionCode()
             // The hamburger dot + drawer row always reflect the check
             // result — even when up to date (row shows "به‌روز (X)").
+            // Nothing else happens here: no popup, no nagging.
             runOnUiThread { updateUpdateRow(info, available) }
-            if (!available || info == null) return@Thread
-            if (!info.forced) {
-                val dismissed = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
-                    .getInt("update_dismissed_version", -1)
-                if (dismissed == info.latestVersionCode) return@Thread
-            }
-            runOnUiThread { showBazaarUpdateDialog(info) }
         }.start()
     }
 
@@ -745,8 +734,11 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
         }
-        dialog.setCancelable(!info.forced)
-        dialog.setCanceledOnTouchOutside(!info.forced)
+        // v1.6.29: the update.json "forced" flag is inert for now —
+        // the sheet is always dismissible (drag down / back / tap
+        // outside), even for a forced update. Nothing auto-opens.
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener {
             // The dialog's own container (design_bottom_sheet) also
             // gets the light background explicitly — the sheet layout's
@@ -758,10 +750,6 @@ class MainActivity : AppCompatActivity() {
                 sheetView.background = ContextCompat.getDrawable(
                     this, R.drawable.bottom_sheet_light_bg
                 )
-                if (info.forced) {
-                    // A forced update cannot be swiped away either.
-                    BottomSheetBehavior.from(sheetView).isHideable = false
-                }
             }
         }
         dialog.setContentView(view)
@@ -828,45 +816,6 @@ class MainActivity : AppCompatActivity() {
     private fun toFaDigits(s: String): String {
         val fa = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹')
         return s.map { if (it in '0'..'9') fa[it - '0'] else it }.joinToString("")
-    }
-
-    private fun showBazaarUpdateDialog(info: RemoteUpdate.UpdateInfo) {
-        if (isFinishing || isDestroyed) return
-        val dialog = Dialog(this)
-        updateDialog = dialog
-        dialog.setContentView(R.layout.dialog_update_bazaar)
-        dialog.setCancelable(!info.forced)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        val versionLabel = info.versionName.ifEmpty {
-            info.latestVersionCode.toString()
-        }
-        dialog.findViewById<TextView>(R.id.bazaar_update_version).text =
-            "نسخه ${toFaDigits(versionLabel)}"
-        dialog.findViewById<TextView>(R.id.bazaar_update_message).text =
-            info.message.trim().take(400)
-        val downloadBtn = dialog.findViewById<Button>(R.id.btn_bazaar_download)
-        val laterBtn = dialog.findViewById<Button>(R.id.btn_bazaar_later)
-        if (info.forced) {
-            laterBtn.visibility = View.GONE
-        } else {
-            laterBtn.setOnClickListener {
-                // Remember the dismissed version so the popup does not
-                // nag on every open; a newer version still shows.
-                getSharedPreferences("aramis_prefs", MODE_PRIVATE)
-                    .edit()
-                    .putInt("update_dismissed_version", info.latestVersionCode)
-                    .apply()
-                dialog.dismiss()
-            }
-        }
-        downloadBtn.setOnClickListener {
-            // v1.6.29: the popup's button now opens the update bottom
-            // sheet instead of linking straight out to Bazaar.
-            dialog.dismiss()
-            showUpdateSheet(info)
-        }
-        dialog.setOnDismissListener { updateDialog = null }
-        dialog.show()
     }
 
     // Real backdrop blur while the drawer is open (API 31+): the content
