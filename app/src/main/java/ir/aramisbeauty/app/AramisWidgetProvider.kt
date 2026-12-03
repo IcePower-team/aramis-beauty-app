@@ -6,8 +6,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Paint
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StrikethroughSpan
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Locale
@@ -24,6 +26,14 @@ import kotlin.math.roundToInt
  * update. Whole widget opens the app; the deal section opens that
  * product's page in the main WebView (same openProduct pattern as
  * LensGuideActivity / DealsActivity).
+ *
+ * v1.6.26: the old price used to be struck through with
+ * RemoteViews.setInt("setPaintFlags") — RemoteViews reflection may
+ * only call methods annotated with @RemotableViewMethod (Android
+ * 12+), and TextView.setPaintFlags is not one, so the host threw
+ * while applying the views and the widget showed "couldn't add
+ * widget". The strikethrough is now a StrikethroughSpan in the
+ * text, and onUpdate never throws (safe placeholder fallback).
  */
 class AramisWidgetProvider : AppWidgetProvider() {
 
@@ -34,20 +44,26 @@ class AramisWidgetProvider : AppWidgetProvider() {
     ) {
         if (appWidgetIds.isEmpty()) return
         // Fast pass: cached discounts + catalog snapshot prices.
+        // Never throw: a failed pass pushes the safe placeholder
+        // widget instead of the host's "couldn't add widget" error.
         for (id in appWidgetIds) {
-            appWidgetManager.updateAppWidget(id, buildViews(context))
+            appWidgetManager.updateAppWidget(id, safeViews(context))
         }
         // Fresh pass on a background thread: network only here.
         Thread {
-            val fresh = RemoteDiscounts.fetch(context)
-            val config = fresh ?: RemoteDiscounts.loadCached(context)
-            if (config == null) return@Thread
-            val top = topDeal(context, config)
-            val live = top?.let { LiveCheck.fetch(it.first.id) }
-            val views = buildViews(context, config, live)
-            val manager = AppWidgetManager.getInstance(context)
-            for (id in appWidgetIds) {
-                manager.updateAppWidget(id, views)
+            try {
+                val fresh = RemoteDiscounts.fetch(context)
+                val config = fresh ?: RemoteDiscounts.loadCached(context)
+                if (config == null) return@Thread
+                val top = topDeal(context, config)
+                val live = top?.let { LiveCheck.fetch(it.first.id) }
+                val views = safeViews(context, config, live)
+                val manager = AppWidgetManager.getInstance(context)
+                for (id in appWidgetIds) {
+                    manager.updateAppWidget(id, views)
+                }
+            } catch (_: Exception) {
+                // A failed refresh leaves the fast-pass content in place.
             }
         }.start()
     }
@@ -66,6 +82,48 @@ class AramisWidgetProvider : AppWidgetProvider() {
             )
             if (ids.isNotEmpty()) AramisWidgetProvider().onUpdate(context, manager, ids)
         }
+
+        /** Build the widget views, falling back to the safe
+         * placeholder when anything in the data path fails — a widget
+         * must never throw, or the host shows "couldn't add widget". */
+        private fun safeViews(
+            context: Context,
+            config: RemoteDiscounts.DiscountsConfig? = null,
+            live: LiveCheck.LiveInfo? = null
+        ): RemoteViews {
+            return try {
+                buildViews(context, config, live)
+            } catch (_: Exception) {
+                minimalViews(context)
+            }
+        }
+
+        /** Placeholder widget: the layout's own placeholder tip text,
+         * no deal section, still opens the app. Only plain
+         * RemoteViews ops — no reflection, no data lookups. */
+        private fun minimalViews(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_aramis)
+            views.setViewVisibility(R.id.widget_deal_section, View.GONE)
+            views.setViewVisibility(R.id.widget_no_deal, View.VISIBLE)
+            val openApp = Intent(context, MainActivity::class.java)
+            val openAppPending = PendingIntent.getActivity(
+                context, REQ_OPEN_APP, openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
+            return views
+        }
+
+        /** Strikethrough via a span, not via setPaintFlags: see the
+         * class KDoc — the span parcels with the text and renders
+         * the same way, with no reflection involved. */
+        private fun strikeThrough(text: String): CharSequence =
+            SpannableString(text).apply {
+                setSpan(
+                    StrikethroughSpan(), 0, length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
 
         /** First still-active discount, resolved against the catalog
          * (bundled snapshot merged with the cached catalog.json, like
@@ -136,10 +194,8 @@ class AramisWidgetProvider : AppWidgetProvider() {
             val old = oldPrice(selling, item.discountPct)
             if (old != null && old > selling) {
                 views.setViewVisibility(R.id.widget_deal_old_price, View.VISIBLE)
-                views.setTextViewText(R.id.widget_deal_old_price, formatPrice(old))
-                views.setInt(
-                    R.id.widget_deal_old_price, "setPaintFlags",
-                    Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG
+                views.setTextViewText(
+                    R.id.widget_deal_old_price, strikeThrough(formatPrice(old))
                 )
             } else {
                 views.setViewVisibility(R.id.widget_deal_old_price, View.GONE)
