@@ -3,7 +3,15 @@
      Text only, no images. Mirrors the approved mockup: gold-bordered
      white card, pink title, tip section, gold divider, deal section.
      The placeholder texts below are only for the widget-picker preview;
-     AramisWidgetProvider overwrites them on the first update. -->
+     AramisWidgetProvider overwrites them on the first update.
+     v1.6.27: NO plain <View> anywhere in this file. RemoteViews only
+     inflates a whitelisted set of view classes (LinearLayout,
+     TextView, ImageView, ...) — a bare <View> makes the host fail
+     inflation with an ActionException and the launcher shows
+     "Couldn't add widget". That was the real cause of the error on
+     Mahdi's phone (the 1.6.26 setPaintFlags fix was a different,
+     later failure): the gold divider is a TextView and the flexible
+     spacer is an empty LinearLayout. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -44,7 +52,9 @@
         android:textColor="@color/gray_text"
         android:textSize="13sp" />
 
-    <View
+    <!-- Gold divider: a TextView, NOT a plain <View> — see the
+         header comment (RemoteViews whitelist, v1.6.27). -->
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
@@ -105,10 +115,13 @@
                 android:textColor="@color/gray_text"
                 android:textSize="13sp" />
 
-            <View
+            <!-- Flexible spacer: an empty LinearLayout, NOT a plain
+                 <View> — see the header comment (v1.6.27). -->
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:orientation="horizontal" />
 
             <TextView
                 android:id="@+id/widget_deal_badge"

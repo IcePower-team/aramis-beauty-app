@@ -1,6 +1,7 @@
 package ir.aramisbeauty.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -12,6 +13,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
@@ -29,9 +31,13 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
  * v1.6.24: "یادآور مناسبت‌ها" — the user registers birthdays and
  * anniversaries as Jalali month+day; the list is sorted by how soon
  * each occasion is, and [OccasionAlarmReceiver] reminds them on the
- * day itself and (optionally) 3 days before. Tapping a card opens
- * the same bottom sheet pre-filled, so an occasion can be edited
- * in place (v1.6.25); the × on a card still deletes it.
+ * day itself and (optionally) 3 days before.
+ * v1.6.25: tapping a card opened the edit sheet. v1.6.27 (Mahdi's
+ * order): tapping the card body opens the gift finder instead (so a
+ * gift can be picked as the occasion approaches), with the matching
+ * occasion chip pre-selected; the edit sheet moved to a pencil
+ * button on the card (vector symbol, never an emoji); the × on a
+ * card still deletes it.
  */
 class OccasionsActivity : AppCompatActivity() {
 
@@ -109,8 +115,10 @@ class OccasionsActivity : AppCompatActivity() {
     }
 
     /** One occasion row: type emoji in a gold circle, name + Jalali
-     * date, a pink countdown chip, and a delete button. Tapping the
-     * card body opens the edit sheet pre-filled with this occasion. */
+     * date, a pink countdown chip, a pencil edit button (vector
+     * symbol, never an emoji) and a delete button. Tapping the card
+     * body opens the gift finder with the matching occasion chip
+     * pre-selected; tapping the pencil opens the edit sheet. */
     private fun occasionCard(
         occasion: OccasionAlarmReceiver.Occasion
     ): LinearLayout {
@@ -129,7 +137,17 @@ class OccasionsActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(12) }
             isClickable = true
             isFocusable = true
-            setOnClickListener { showAddSheet(occasion) }
+            setOnClickListener {
+                // Card body → gift finder, so a gift can be picked
+                // as the occasion approaches. The occasion type
+                // travels along so the matching chip is pre-selected.
+                val intent = Intent(
+                    this@OccasionsActivity, GiftGuideActivity::class.java
+                ).apply {
+                    putExtra(GiftGuideActivity.EXTRA_OCCASION_TYPE, occasion.type)
+                }
+                startActivity(intent)
+            }
         }
 
         val emoji = when (occasion.type) {
@@ -195,6 +213,25 @@ class OccasionsActivity : AppCompatActivity() {
             ).apply { marginStart = dp(8) }
         }
         card.addView(chip)
+
+        // Pencil edit button (v1.6.27): a vector symbol, never an
+        // emoji. Clickable children consume the tap, so this does
+        // not trigger the card body's gift-finder click.
+        val edit = ImageView(this).apply {
+            setImageResource(R.drawable.ic_edit)
+            setColorFilter(
+                ContextCompat.getColor(this@OccasionsActivity, R.color.gray_text)
+            )
+            contentDescription = "ویرایش"
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                marginStart = dp(10)
+            }
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showAddSheet(occasion) }
+        }
+        card.addView(edit)
 
         val delete = TextView(this).apply {
             text = "✕"

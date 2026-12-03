@@ -38,6 +38,15 @@ import java.util.concurrent.TimeUnit
  */
 class GiftGuideActivity : AppCompatActivity() {
 
+    companion object {
+        /** Occasion type ("birthday" / "anniversary" / "other") passed
+         * by OccasionsActivity when a card is tapped (v1.6.27): the
+         * matching occasion chip is pre-selected; "other" leaves the
+         * occasion chips unselected. Absent when opened from the
+         * drawer — then the default تولد stays selected. */
+        const val EXTRA_OCCASION_TYPE = "occasion_type"
+    }
+
     private val recipients = listOf("مادر", "همسر", "خواهر", "دوست", "دختر", "همکار")
     private val occasions = listOf("تولد", "سالگرد", "عقد", "روز مادر", "روز زن", "ولنتاین")
     private val budgetLabels = listOf(
@@ -70,6 +79,8 @@ class GiftGuideActivity : AppCompatActivity() {
     private lateinit var resultHolder: LinearLayout
 
     private var selectedRecipient = 0 // مادر
+    /** -1 = no occasion chip selected (an "other" occasion sent us
+     * here); refreshChips() styles nothing selected then. */
     private var selectedOccasion = 0 // تولد
     private var selectedBudget = 1 // ۳۰۰ تا ۷۰۰ هزار
 
@@ -90,6 +101,16 @@ class GiftGuideActivity : AppCompatActivity() {
             .isAppearanceLightStatusBars = true
         quizFont = ResourcesCompat.getFont(this, R.font.vazirmatn)
         quizFontBold = ResourcesCompat.getFont(this, R.font.vazirmatn_bold)
+
+        // Pre-select the occasion chip when an occasion card sent us
+        // here (v1.6.27); "other" leaves the chips unselected.
+        when (intent.getStringExtra(EXTRA_OCCASION_TYPE)) {
+            OccasionAlarmReceiver.TYPE_BIRTHDAY ->
+                selectedOccasion = occasions.indexOf("تولد")
+            OccasionAlarmReceiver.TYPE_ANNIVERSARY ->
+                selectedOccasion = occasions.indexOf("سالگرد")
+            OccasionAlarmReceiver.TYPE_OTHER -> selectedOccasion = -1
+        }
 
         content = findViewById(R.id.gift_content)
         findViewById<View>(R.id.gift_close).setOnClickListener { finish() }
@@ -167,7 +188,8 @@ class GiftGuideActivity : AppCompatActivity() {
 
     private fun jewelryFirst(): Boolean =
         recipients[selectedRecipient] in jewelryRecipients ||
-            occasions[selectedOccasion] in jewelryOccasions
+            (selectedOccasion in occasions.indices &&
+                occasions[selectedOccasion] in jewelryOccasions)
 
     /**
      * Snapshot filter + ordering, then a background live check of up
