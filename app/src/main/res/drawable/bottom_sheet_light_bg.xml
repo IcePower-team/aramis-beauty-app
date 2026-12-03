@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.25: light bottom-sheet container for the occasions add/edit
+     sheet. The app theme is DayNight, so on a phone in dark mode the
+     BottomSheetDialog's default surface is near-black — while every
+     label on the sheet is dark burgundy (#4A0819), i.e. unreadable.
+     This drawable is set explicitly on the dialog's container in
+     OccasionsActivity (onShow), so the sheet is always light cream
+     (#FDF6F0, same as the occasions list screen) regardless of the
+     system theme. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FDF6F0" />
+    <corners
+        android:topLeftRadius="20dp"
+        android:topRightRadius="20dp" />
+</shape>

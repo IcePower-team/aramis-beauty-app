@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.25: closed-view row for the occasion date spinners.
+     android.R.layout.simple_spinner_item uses the theme's
+     textColorPrimary, which is near-white in dark mode — unreadable
+     on the (explicitly light) bottom sheet. This row fixes the text
+     to dark burgundy; the dropdown popup keeps the system layout so
+     its background and text stay theme-consistent together. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/vazirmatn"
+    android:padding="8dp"
+    android:textColor="@color/burgundy_dark"
+    android:textSize="15sp" />

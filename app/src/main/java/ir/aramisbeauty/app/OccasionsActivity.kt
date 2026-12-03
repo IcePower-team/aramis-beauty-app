@@ -1,7 +1,6 @@
 package ir.aramisbeauty.app
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -31,7 +30,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
  * anniversaries as Jalali month+day; the list is sorted by how soon
  * each occasion is, and [OccasionAlarmReceiver] reminds them on the
  * day itself and (optionally) 3 days before. Tapping a card opens
- * the gift finder, so a near occasion turns into a gift right away.
+ * the same bottom sheet pre-filled, so an occasion can be edited
+ * in place (v1.6.25); the × on a card still deletes it.
  */
 class OccasionsActivity : AppCompatActivity() {
 
@@ -110,7 +110,7 @@ class OccasionsActivity : AppCompatActivity() {
 
     /** One occasion row: type emoji in a gold circle, name + Jalali
      * date, a pink countdown chip, and a delete button. Tapping the
-     * card body opens the gift finder. */
+     * card body opens the edit sheet pre-filled with this occasion. */
     private fun occasionCard(
         occasion: OccasionAlarmReceiver.Occasion
     ): LinearLayout {
@@ -129,7 +129,7 @@ class OccasionsActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(12) }
             isClickable = true
             isFocusable = true
-            setOnClickListener { openGiftGuide() }
+            setOnClickListener { showAddSheet(occasion) }
         }
 
         val emoji = when (occasion.type) {
@@ -217,17 +217,27 @@ class OccasionsActivity : AppCompatActivity() {
         return card
     }
 
-    /** Bottom sheet for adding one occasion: name, Jalali day+month
-     * spinners, type chips, a "remind 3 days before" switch, save. */
-    private fun showAddSheet() {
+    /** Bottom sheet for adding one occasion (or editing an existing
+     * one, when [editing] is given): name, Jalali day+month
+     * spinners, type chips, a "remind 3 days before" switch, save.
+     *
+     * v1.6.25: the sheet background is forced to light cream
+     * (#FDF6F0, same as the list screen) — the app theme is
+     * DayNight, so on a phone in dark mode the dialog's default
+     * surface is near-black while every label is dark burgundy,
+     * i.e. unreadable. Both the sheet layout and the dialog's
+     * container get the light background explicitly; nothing here
+     * relies on the system theme. */
+    private fun showAddSheet(editing: OccasionAlarmReceiver.Occasion? = null) {
         val dialog = BottomSheetDialog(this)
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#FDF6F0"))
             setPadding(dp(20), dp(20), dp(20), dp(24))
         }
 
         val title = TextView(this).apply {
-            text = "افزودن مناسبت"
+            text = if (editing == null) "افزودن مناسبت" else "ویرایش مناسبت"
             setTextColor(ContextCompat.getColor(this@OccasionsActivity, R.color.burgundy_dark))
             textSize = 18f
             typeface = quizFontBold
@@ -266,6 +276,7 @@ class OccasionsActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
+        if (editing != null) nameInput.setText(editing.name)
         sheet.addView(nameInput)
         val errorHint = TextView(this).apply {
             text = "اول اسم رو بنویس"
@@ -313,18 +324,21 @@ class OccasionsActivity : AppCompatActivity() {
             ).apply { marginStart = dp(8) }
         }
         val monthAdapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_item,
+            this, R.layout.spinner_item_light,
             OccasionAlarmReceiver.MONTHS.toList()
         ).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         monthSpinner.adapter = monthAdapter
-        // Default the date to today (Jalali).
+        // Default the date to today (Jalali), or to the occasion
+        // being edited.
         val todayCal = android.icu.util.Calendar.getInstance(
             android.icu.util.ULocale("fa_IR@calendar=persian")
         )
-        val todayMonth = todayCal.get(android.icu.util.Calendar.MONTH) + 1
-        val todayDay = todayCal.get(android.icu.util.Calendar.DAY_OF_MONTH)
+        val initialMonth = editing?.month
+            ?: (todayCal.get(android.icu.util.Calendar.MONTH) + 1)
+        val initialDay = editing?.day
+            ?: todayCal.get(android.icu.util.Calendar.DAY_OF_MONTH)
 
         fun maxDayFor(month: Int): Int = when (month) {
             in 1..6 -> 31
@@ -337,7 +351,7 @@ class OccasionsActivity : AppCompatActivity() {
             val maxDay = maxDayFor(month)
             val days = (1..maxDay).map { faDigits(it) }
             daySpinner.adapter = ArrayAdapter(
-                this, android.R.layout.simple_spinner_item, days
+                this, R.layout.spinner_item_light, days
             ).apply {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
@@ -348,7 +362,7 @@ class OccasionsActivity : AppCompatActivity() {
             override fun onItemSelected(
                 parent: AdapterView<*>?, view: View?, position: Int, id: Long
             ) {
-                val currentDay = if (daySpinner.adapter == null) todayDay
+                val currentDay = if (daySpinner.adapter == null) initialDay
                 else daySpinner.selectedItemPosition + 1
                 refreshDaySpinner(currentDay)
             }
@@ -358,8 +372,8 @@ class OccasionsActivity : AppCompatActivity() {
         dateRow.addView(monthSpinner)
         dateRow.addView(daySpinner)
         sheet.addView(dateRow)
-        monthSpinner.setSelection(todayMonth - 1)
-        refreshDaySpinner(todayDay)
+        monthSpinner.setSelection(initialMonth - 1)
+        refreshDaySpinner(initialDay)
 
         val typeLabel = TextView(this).apply {
             text = "نوع مناسبت"
@@ -381,7 +395,8 @@ class OccasionsActivity : AppCompatActivity() {
             OccasionAlarmReceiver.TYPE_ANNIVERSARY to "سالگرد",
             OccasionAlarmReceiver.TYPE_OTHER to "دیگر"
         )
-        var selectedType = OccasionAlarmReceiver.TYPE_BIRTHDAY
+        var selectedType = editing?.type
+            ?: OccasionAlarmReceiver.TYPE_BIRTHDAY
         val typeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -430,7 +445,7 @@ class OccasionsActivity : AppCompatActivity() {
 
         val remindSwitch = SwitchCompat(this).apply {
             text = "یادآوری ۳ روز قبل"
-            isChecked = true
+            isChecked = editing?.remind3 ?: true
             setTextColor(ContextCompat.getColor(this@OccasionsActivity, R.color.burgundy_dark))
             textSize = 14f
             typeface = quizFont
@@ -464,15 +479,21 @@ class OccasionsActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
                 val occasion = OccasionAlarmReceiver.Occasion(
-                    id = System.currentTimeMillis(),
+                    id = editing?.id ?: System.currentTimeMillis(),
                     name = name,
                     day = daySpinner.selectedItemPosition + 1,
                     month = monthSpinner.selectedItemPosition + 1,
                     type = selectedType,
                     remind3 = remindSwitch.isChecked
                 )
-                val updated = OccasionAlarmReceiver.loadOccasions(this@OccasionsActivity) +
-                    occasion
+                val saved = OccasionAlarmReceiver.loadOccasions(this@OccasionsActivity)
+                val updated = if (editing == null) {
+                    saved + occasion
+                } else {
+                    // Edit in place: same id, so the reminder state
+                    // (deduped notification keys) is kept.
+                    saved.map { if (it.id == editing.id) occasion else it }
+                }
                 OccasionAlarmReceiver.saveOccasions(this@OccasionsActivity, updated)
                 OccasionAlarmReceiver.schedule(this@OccasionsActivity)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -485,18 +506,27 @@ class OccasionsActivity : AppCompatActivity() {
                 dialog.dismiss()
                 render()
                 Toast.makeText(
-                    this@OccasionsActivity, "مناسبت ذخیره شد 🎉", Toast.LENGTH_SHORT
+                    this@OccasionsActivity,
+                    if (editing == null) "مناسبت ذخیره شد 🎉" else "مناسبت ویرایش شد",
+                    Toast.LENGTH_SHORT
                 ).show()
             }
         }
         sheet.addView(saveButton)
 
+        // The dialog's own container (design_bottom_sheet) also gets
+        // the light background explicitly — the sheet layout's
+        // background alone does not cover the container's rounded
+        // corners, and the container follows the DayNight theme.
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(
+                com.google.android.material.R.id.design_bottom_sheet
+            )?.background = ContextCompat.getDrawable(
+                this, R.drawable.bottom_sheet_light_bg
+            )
+        }
         dialog.setContentView(sheet)
         dialog.show()
-    }
-
-    private fun openGiftGuide() {
-        startActivity(Intent(this, GiftGuideActivity::class.java))
     }
 
     private fun dp(value: Int): Int =
