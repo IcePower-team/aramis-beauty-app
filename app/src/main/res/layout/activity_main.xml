@@ -757,6 +757,79 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- v1.6.29: app update — sits AFTER the features group
+                 (outside it, so it stays visible when the group is
+                 collapsed) and is the last row of the drawer menu.
+                 Red dot + "new version" subtext when update.json
+                 reports one; "به‌روز (X)" with the installed version
+                 otherwise. Tapping opens the update bottom sheet. -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="56dp"
+                android:layout_marginEnd="12dp"
+                android:background="#2E000000" />
+
+            <LinearLayout
+                android:id="@+id/row_app_update"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <LinearLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/drawer_icon_chip"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/nav_app_update"
+                        android:src="@drawable/ic_update"
+                        android:tint="@color/gold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/nav_app_update"
+                        android:textColor="@color/drawer_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/row_app_update_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/gray_text"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/row_app_update_dot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:contentDescription="نسخه‌ی جدید موجود است"
+                    android:src="@drawable/ic_dot_red"
+                    android:visibility="gone" />
+            </LinearLayout>
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

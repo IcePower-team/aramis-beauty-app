@@ -12,8 +12,8 @@ android {
         applicationId = "ir.aramisbeauty.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 52
-        versionName = "1.6.28"
+        versionCode = 53
+        versionName = "1.6.29"
     }
 
     signingConfigs {
@@ -55,4 +55,11 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("io.coil-kt:coil:2.7.0")
+    // v1.6.29: Cafe Bazaar's official in-app update SDK
+    // (github.com/cafebazaar/BazaarUpdater). Its check binds to
+    // Bazaar's own service; its update call deep-links into the
+    // Bazaar app's page for this package. No APK is downloaded by
+    // us — Bazaar rejects REQUEST_INSTALL_PACKAGES, so that
+    // permission must never be added (see RemoteUpdate.kt).
+    implementation("com.github.cafebazaar:bazaarUpdater:1.1.1")
 }

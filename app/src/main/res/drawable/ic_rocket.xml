@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.29: small flat rocket for the update bottom sheet, drawn in
+     the app's own pink (#D6336C) and gold (#C9A227) — original art,
+     not copied from any store. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- left fin -->
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M17,27 L9,39 L17,36 Z" />
+    <!-- right fin -->
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M31,27 L39,39 L31,36 Z" />
+    <!-- flame -->
+    <path
+        android:fillColor="#E8B93C"
+        android:pathData="M24,40 L20,47 L24,44.5 L28,47 Z" />
+    <!-- body -->
+    <path
+        android:fillColor="#D6336C"
+        android:pathData="M24,2 C30,8 33,16 33,25 L33,33 C33,37 29,40 24,40 C19,40 15,37 15,33 L15,25 C15,16 18,8 24,2 Z" />
+    <!-- window -->
+    <path
+        android:fillColor="#BFE3F0"
+        android:pathData="M24,16m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0" />
+    <!-- window shine -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,18.5m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <!-- stars -->
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M8,6 L9,9 L12,10 L9,11 L8,14 L7,11 L4,10 L7,9 Z" />
+    <path
+        android:fillColor="#E84B82"
+        android:pathData="M41,8 L41.8,10.2 L44,11 L41.8,11.8 L41,14 L40.2,11.8 L38,11 L40.2,10.2 Z" />
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M42,26 L42.7,28 L44.7,28.7 L42.7,29.4 L42,31.4 L41.3,29.4 L39.3,28.7 L41.3,28 Z" />
+</vector>
