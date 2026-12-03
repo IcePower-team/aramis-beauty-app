@@ -24,13 +24,17 @@ import java.util.concurrent.TimeUnit
 
 /**
  * "هدیه چی بخرم؟" — gift finder: three questions (recipient,
- * occasion, budget) suggest 3 in-stock products inside the chosen
+ * occasion, budget) suggest in-stock products inside the chosen
  * budget. For مادر / همسر / خواهر / دختر, or for عقد / سالگرد,
  * jewelry sorts first; within each group cheapest first. Prices are
  * never invented: the snapshot price shows first and a background
  * live check (same 4-thread pool / 8s timeout as LensGuide) refreshes
  * price/stock, falling back to the snapshot when the fetch fails.
  * Tapping a result card opens the product page in the main WebView.
+ * The first 3 verified matches show at once; «محصولات بیشتر»
+ * (v1.6.28) appends the next 3 from the already live-checked
+ * list — shown products are never re-checked — and hides itself
+ * when the list is exhausted.
  *
  * Mirrors LensGuideActivity's structure: makeQuestionCard, chip grid,
  * styleChip, refreshChips, formatPrice (Persian digits) and
@@ -90,6 +94,12 @@ class GiftGuideActivity : AppCompatActivity() {
 
     /** Guards against a stale live-check thread overwriting newer results. */
     private var requestId = 0
+
+    /** Full live-verified match list for the current filters, in
+     * ranked order; the page shows the first [shownCount] of it. */
+    private var verifiedResults: List<Triple<Catalog.ShopProduct, String, Int>> =
+        emptyList()
+    private var shownCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -193,9 +203,12 @@ class GiftGuideActivity : AppCompatActivity() {
 
     /**
      * Snapshot filter + ordering, then a background live check of up
-     * to 12 candidates; the first 3 that are live InStock (live price
-     * inside the budget when known) are shown. A failed live fetch
-     * falls back to the candidate's snapshot price/stock.
+     * to 12 candidates; every candidate that is live InStock (live
+     * price inside the budget when known) is kept, in ranked order.
+     * A failed live fetch falls back to the candidate's snapshot
+     * price/stock. The first 3 show at once; the rest are revealed
+     * 3 at a time by «محصولات بیشتر», reusing these verified
+     * values — no product is live-checked twice.
      */
     private fun runSuggestions() {
         val myRequest = ++requestId
@@ -247,10 +260,10 @@ class GiftGuideActivity : AppCompatActivity() {
                             live.priceToman ?: product.priceToman
                         )
                     }
-                }.take(3)
+                }
                 handler.post {
                     if (myRequest != requestId) return@post
-                    renderResults(results)
+                    showResults(results)
                 }
             } finally {
                 pool.shutdown()
@@ -258,16 +271,50 @@ class GiftGuideActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun renderResults(results: List<Triple<Catalog.ShopProduct, String, Int>>) {
+    /** Stores the full verified list and shows the first page (3). */
+    private fun showResults(results: List<Triple<Catalog.ShopProduct, String, Int>>) {
+        verifiedResults = results
+        shownCount = minOf(3, results.size)
+        renderPage()
+    }
+
+    /** Renders the shown slice plus «محصولات بیشتر» while matches
+     * remain; the button hides itself once the list is exhausted. */
+    private fun renderPage() {
         resultHolder.removeAllViews()
-        if (results.isEmpty()) {
+        if (verifiedResults.isEmpty()) {
             resultHolder.addView(emptyView())
             return
         }
-        results.forEach { (product, displayName, displayPrice) ->
+        verifiedResults.take(shownCount).forEach { (product, displayName, displayPrice) ->
             resultHolder.addView(resultCard(product, displayName, displayPrice))
         }
+        if (shownCount < verifiedResults.size) {
+            resultHolder.addView(loadMoreButton())
+        }
     }
+
+    /** Pink pill button, same style as «پیشنهاد بده» (deals_pink,
+     * Vazirmatn bold, no emoji): appends the next 3 matches. */
+    private fun loadMoreButton(): AppCompatButton =
+        AppCompatButton(this).apply {
+            text = "محصولات بیشتر"
+            background = ContextCompat.getDrawable(
+                this@GiftGuideActivity, R.drawable.lens_cta_button
+            )
+            backgroundTintList = null
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = quizFontBold
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+            ).apply { bottomMargin = dp(12) }
+            setOnClickListener {
+                shownCount = minOf(shownCount + 3, verifiedResults.size)
+                renderPage()
+            }
+        }
 
     /** The mockup's result card: white rounded card, photo + name /
      * gold price / green "موجود" badge, whole card opens the product. */
