@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget card (v1.6.24): white fill, 2dp gold stroke,
+     16dp corners — mirrors the approved mockup. No existing drawable
+     matches (quiz_card_bg is translucent white with a white stroke;
+     lens_result_card_bg is pink fill with a pink stroke). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/white" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/gold" />
+    <corners android:radius="16dp" />
+</shape>

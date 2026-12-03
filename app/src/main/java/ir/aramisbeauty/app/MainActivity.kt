@@ -213,6 +213,14 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, WeatherStyleActivity::class.java))
             drawer.closeDrawers()
         }
+        findViewById<View>(R.id.row_gift_guide).setOnClickListener {
+            startActivity(Intent(this, GiftGuideActivity::class.java))
+            drawer.closeDrawers()
+        }
+        findViewById<View>(R.id.row_occasions).setOnClickListener {
+            startActivity(Intent(this, OccasionsActivity::class.java))
+            drawer.closeDrawers()
+        }
 
         val prefs = getSharedPreferences("aramis_prefs", MODE_PRIVATE)
 
@@ -323,6 +331,11 @@ class MainActivity : AppCompatActivity() {
         // Check update.json for a newer version; shows the update dialog
         // only when one exists (silent when offline or already up to date).
         checkForUpdate()
+
+        // v1.6.24: refresh the home-screen widget and check today's
+        // occasions (the receiver dedupes, so this never double-notifies).
+        AramisWidgetProvider.refreshAll(this)
+        OccasionAlarmReceiver().checkToday(this)
     }
 
     // Push notifications (Firebase Cloud Messaging): create the channel,
