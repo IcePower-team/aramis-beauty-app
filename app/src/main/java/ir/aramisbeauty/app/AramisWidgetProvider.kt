@@ -17,13 +17,20 @@ import kotlin.math.roundToInt
 
 /**
  * Home-screen widget ("ویجت صفحه اصلی", v1.6.24): today's beauty tip
- * (DailyTips, picked by Jalali day) + today's top discount
- * (RemoteDiscounts, first active item). Text only — no images, no
- * Coil — so it stays light.
+ * (DailyTips, picked by Jalali day) + the product related to that
+ * tip (DailyTips.productId). Text only — no images, no Coil — so it
+ * stays light.
+ *
+ * v1.6.33: the product row used to show the top discount
+ * (RemoteDiscounts, first active item) — so a shampoo tip could sit
+ * above a foundation product. Now the tip picks the product: whatever
+ * the day's tip is about, the product below it is the one tied to
+ * that tip. The «٪X تخفیف» badge and the struck old price show only
+ * when THAT product itself has an active panel discount.
  *
  * Fast update from cached data first, then a background thread
  * refreshes the discount list + the live price and pushes a fresh
- * update. Whole widget opens the app; the deal section opens that
+ * update. Whole widget opens the app; the product section opens that
  * product's page in the main WebView (same openProduct pattern as
  * LensGuideActivity / DealsActivity).
  *
@@ -52,11 +59,13 @@ class AramisWidgetProvider : AppWidgetProvider() {
         // Fresh pass on a background thread: network only here.
         Thread {
             try {
-                val fresh = RemoteDiscounts.fetch(context)
-                val config = fresh ?: RemoteDiscounts.loadCached(context)
-                if (config == null) return@Thread
-                val top = topDeal(context, config)
-                val live = top?.let { LiveCheck.fetch(it.first.id) }
+                val config = RemoteDiscounts.fetch(context)
+                    ?: RemoteDiscounts.loadCached(context)
+                // The tip's product — live-checked; the discount
+                // config is only consulted for its badge, so the
+                // pass goes on even when the config is unavailable.
+                val product = resolveProducts(context)[DailyTips.today().productId]
+                val live = product?.let { LiveCheck.fetch(it.id) }
                 val views = safeViews(context, config, live)
                 val manager = AppWidgetManager.getInstance(context)
                 for (id in appWidgetIds) {
@@ -99,7 +108,7 @@ class AramisWidgetProvider : AppWidgetProvider() {
         }
 
         /** Placeholder widget: the layout's own placeholder tip text,
-         * no deal section, still opens the app. Only plain
+         * no product section, still opens the app. Only plain
          * RemoteViews ops — no reflection, no data lookups. */
         private fun minimalViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_aramis)
@@ -125,25 +134,21 @@ class AramisWidgetProvider : AppWidgetProvider() {
                 )
             }
 
-        /** First still-active discount, resolved against the catalog
-         * (bundled snapshot merged with the cached catalog.json, like
-         * DealsActivity/LensGuideActivity). Unknown ids are skipped,
-         * never shown as an empty card; expired items are dropped. */
-        private fun topDeal(
-            context: Context,
-            config: RemoteDiscounts.DiscountsConfig?
-        ): Pair<Catalog.ShopProduct, RemoteDiscounts.DiscountItem>? {
+        /** The active panel discount for ONE product id, if any —
+         * same active filter as before (endsAtMillis == 0 or in the
+         * future). The widget no longer picks a product from the
+         * discount list; the tip picks the product, this only decides
+         * whether the badge + old price show for it. */
+        private fun activeDiscount(
+            config: RemoteDiscounts.DiscountsConfig?,
+            productId: Int
+        ): RemoteDiscounts.DiscountItem? {
             if (config == null) return null
             val now = System.currentTimeMillis()
-            val active = config.items.filter {
-                it.endsAtMillis == 0L || it.endsAtMillis > now
+            return config.items.firstOrNull {
+                it.id == productId &&
+                    (it.endsAtMillis == 0L || it.endsAtMillis > now)
             }
-            val byId = resolveProducts(context)
-            for (item in active) {
-                val product = byId[item.id] ?: continue
-                return product to item
-            }
-            return null
         }
 
         private fun resolveProducts(context: Context): Map<Int, Catalog.ShopProduct> {
@@ -160,8 +165,9 @@ class AramisWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_aramis)
 
             // Tip — always shown, fully offline.
+            val tip = DailyTips.today()
             views.setTextViewText(
-                R.id.widget_tip_text, truncateTip(DailyTips.today().text)
+                R.id.widget_tip_text, truncateTip(tip.text)
             )
 
             // Whole widget opens the app.
@@ -172,36 +178,51 @@ class AramisWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
 
-            val deal = topDeal(context, config ?: RemoteDiscounts.loadCached(context))
-            if (deal == null) {
+            // Product row — the TIP's product (DailyTips.productId),
+            // not the top discount: the product under the tip must be
+            // related to what the tip is about. Unknown id (should not
+            // happen — all 31 ids were verified) hides the section.
+            val product = resolveProducts(context)[tip.productId]
+            if (product == null) {
                 views.setViewVisibility(R.id.widget_deal_section, View.GONE)
                 views.setViewVisibility(R.id.widget_no_deal, View.VISIBLE)
                 return views
             }
-            val (product, item) = deal
             views.setViewVisibility(R.id.widget_deal_section, View.VISIBLE)
             views.setViewVisibility(R.id.widget_no_deal, View.GONE)
             views.setTextViewText(
                 R.id.widget_deal_name, live?.name ?: product.name
             )
-            views.setTextViewText(
-                R.id.widget_deal_badge, "٪${faDigits(item.discountPct)} تخفیف"
-            )
             // Selling price: live when the background fetch succeeded,
             // else the catalog snapshot price.
             val selling = live?.priceToman ?: product.priceToman
             views.setTextViewText(R.id.widget_deal_price, formatPrice(selling))
-            val old = oldPrice(selling, item.discountPct)
-            if (old != null && old > selling) {
-                views.setViewVisibility(R.id.widget_deal_old_price, View.VISIBLE)
+            // Badge + struck old price ONLY when THIS product has an
+            // active panel discount; otherwise plain name + live
+            // price, no badge, no old price.
+            val discount = activeDiscount(
+                config ?: RemoteDiscounts.loadCached(context), product.id
+            )
+            if (discount != null) {
+                views.setViewVisibility(R.id.widget_deal_badge, View.VISIBLE)
                 views.setTextViewText(
-                    R.id.widget_deal_old_price, strikeThrough(formatPrice(old))
+                    R.id.widget_deal_badge, "٪${faDigits(discount.discountPct)} تخفیف"
                 )
+                val old = oldPrice(selling, discount.discountPct)
+                if (old != null && old > selling) {
+                    views.setViewVisibility(R.id.widget_deal_old_price, View.VISIBLE)
+                    views.setTextViewText(
+                        R.id.widget_deal_old_price, strikeThrough(formatPrice(old))
+                    )
+                } else {
+                    views.setViewVisibility(R.id.widget_deal_old_price, View.GONE)
+                }
             } else {
+                views.setViewVisibility(R.id.widget_deal_badge, View.GONE)
                 views.setViewVisibility(R.id.widget_deal_old_price, View.GONE)
             }
 
-            // Deal section opens the product page in the main WebView.
+            // Product section opens the product page in the main WebView.
             val openProduct = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = Uri.parse(product.url)

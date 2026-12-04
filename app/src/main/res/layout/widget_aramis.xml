@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget (v1.6.24): today's tip + today's top discount.
+<!-- Home-screen widget (v1.6.24): today's tip + the product related
+     to that tip (DailyTips.productId, v1.6.33 — the row used to show
+     the top discount, which could be unrelated to the tip).
      Text only, no images. Mirrors the approved mockup: gold-bordered
-     white card, pink title, tip section, gold divider, deal section.
-     The placeholder texts below are only for the widget-picker preview;
-     AramisWidgetProvider overwrites them on the first update.
+     white card, pink title, tip section, gold divider, product
+     section. The placeholder texts below are only for the
+     widget-picker preview; AramisWidgetProvider overwrites them on
+     the first update.
      v1.6.27: NO plain <View> anywhere in this file. RemoteViews only
      inflates a whitelisted set of view classes (LinearLayout,
      TextView, ImageView, ...) — a bare <View> makes the host fail
@@ -71,7 +74,7 @@
             android:id="@+id/widget_deal_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="تخفیف امروز"
+            android:text="محصول پیشنهادی"
             android:textColor="@color/burgundy_dark"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -147,7 +150,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:gravity="center"
-        android:text="امروز تخفیفی نیست — ولی نکته‌ی امروز رو ببین!"
+        android:text="محصول پیشنهادی امروز در دسترس نیست"
         android:textColor="@color/gray_text"
         android:textSize="13sp"
         android:visibility="gone" />
