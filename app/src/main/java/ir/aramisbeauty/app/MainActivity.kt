@@ -44,7 +44,11 @@ import com.google.firebase.messaging.FirebaseMessaging
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.farsitel.bazaar.updater.AutoUpdateResult
+import com.farsitel.bazaar.updater.AutoUpdateState
+import com.farsitel.bazaar.updater.BazaarAutoUpdater
 import com.farsitel.bazaar.updater.BazaarUpdater
+import com.farsitel.bazaar.updater.OnAutoUpdateResult
 import com.farsitel.bazaar.updater.OnUpdateResult
 import com.farsitel.bazaar.updater.UpdateResult
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -747,6 +751,10 @@ class MainActivity : AppCompatActivity() {
     // "به‌روز هستید", no download button). The sheet is light cream
     // on purpose — the DayNight theme would make it near-black on a
     // dark-mode phone while every label is dark burgundy.
+    // v1.6.34: the sheet also shows the Auto Update state when
+    // Bazaar reports it (button when DISABLED, quiet line when
+    // ENABLED, nothing when NOT_SUPPORTED) — best effort, never
+    // blocking the sheet.
     private fun showUpdateSheet(info: RemoteUpdate.UpdateInfo) {
         if (isFinishing || isDestroyed) return
         updateSheet?.dismiss()
@@ -777,6 +785,52 @@ class MainActivity : AppCompatActivity() {
             caption.text = "نسخه‌ی فعلی: ${toFaDigits(currentVersionName())}"
         }
         status.visibility = View.GONE
+        // v1.6.34: Auto Update state (BazaarUpdater SDK 1.2.0).
+        // Best effort only — any failure leaves the sheet exactly
+        // as before: DISABLED shows the "فعال‌سازی آپدیت خودکار"
+        // button (opens Bazaar's settings page for this app; the
+        // user flips the switch there, the app cannot enable it
+        // silently), ENABLED shows a quiet line, NOT_SUPPORTED
+        // shows nothing extra. Runs in both sheet states (update
+        // available and up-to-date) because the sheet opens from
+        // the drawer row either way.
+        val autoBtn = view.findViewById<TextView>(R.id.btn_update_auto)
+        val autoState = view.findViewById<TextView>(R.id.update_sheet_auto_state)
+        autoBtn.setOnClickListener {
+            try {
+                BazaarAutoUpdater.enableAutoUpdate(this)
+            } catch (_: Exception) {
+                // Opening Bazaar's settings failed — stay in the
+                // sheet, nothing to report.
+            }
+        }
+        try {
+            // Object expression (not a SAM lambda): OnAutoUpdateResult
+            // is a plain Kotlin interface, like OnUpdateResult.
+            BazaarAutoUpdater.getLastAutoUpdateState(this, object : OnAutoUpdateResult {
+                override fun onResult(result: AutoUpdateResult) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || updateSheet !== dialog) return@runOnUiThread
+                        when (result.getState()) {
+                            AutoUpdateState.DISABLED -> {
+                                autoBtn.visibility = View.VISIBLE
+                                autoState.visibility = View.GONE
+                            }
+                            AutoUpdateState.ENABLED -> {
+                                autoBtn.visibility = View.GONE
+                                autoState.visibility = View.VISIBLE
+                            }
+                            AutoUpdateState.NOT_SUPPORTED -> {
+                                autoBtn.visibility = View.GONE
+                                autoState.visibility = View.GONE
+                            }
+                        }
+                    }
+                }
+            })
+        } catch (_: Exception) {
+            // Auto Update check unavailable — sheet as before.
+        }
         downloadBtn.setOnClickListener {
             // Confirm with Bazaar itself that the update really exists
             // for this exact package + signature before handing off.

@@ -12,8 +12,8 @@ android {
         applicationId = "ir.aramisbeauty.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 57
-        versionName = "1.6.33"
+        versionCode = 58
+        versionName = "1.6.34"
     }
 
     signingConfigs {
@@ -61,5 +61,12 @@ dependencies {
     // Bazaar app's page for this package. No APK is downloaded by
     // us — Bazaar rejects REQUEST_INSTALL_PACKAGES, so that
     // permission must never be added (see RemoteUpdate.kt).
-    implementation("com.github.cafebazaar:bazaarUpdater:1.1.1")
+    // v1.6.34: bumped 1.1.1 -> 1.2.0 for BazaarAutoUpdater.
+    // NOTE: the README's dependency block says 1.2.1, but no such
+    // tag exists on GitHub (latest real tag is 1.2.0; JitPack
+    // 404s for 1.2.1). The 1.2.0 AAR was inspected directly:
+    // BazaarAutoUpdater.getLastAutoUpdateState /
+    // enableAutoUpdate exist, and getLastUpdateState /
+    // updateApplication are unchanged, so no migration was needed.
+    implementation("com.github.cafebazaar:bazaarUpdater:1.2.0")
 }

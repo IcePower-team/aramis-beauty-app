@@ -93,6 +93,42 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
+<!-- v1.6.34: Auto Update row — a text button shown only when
+         Bazaar reports Auto Update DISABLED, and a quiet line
+         when it is ENABLED. Both start GONE; MainActivity drives
+         them from BazaarAutoUpdater.getLastAutoUpdateState.
+         NOT_SUPPORTED (or any check failure) shows nothing extra. -->
+    <TextView
+        android:id="@+id/btn_update_auto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="16dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/vazirmatn"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        android:text="فعال‌سازی آپدیت خودکار"
+        android:textColor="@color/deals_pink"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/update_sheet_auto_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/vazirmatn"
+        android:text="آپدیت خودکار فعال است"
+        android:textColor="@color/gray_text"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/update_sheet_caption"
         android:layout_width="match_parent"
