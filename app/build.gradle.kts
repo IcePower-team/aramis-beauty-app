@@ -12,8 +12,8 @@ android {
         applicationId = "ir.aramisbeauty.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 54
-        versionName = "1.6.30"
+        versionCode = 55
+        versionName = "1.6.31"
     }
 
     signingConfigs {

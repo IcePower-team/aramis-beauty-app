@@ -33,6 +33,8 @@ import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import java.net.URLEncoder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
@@ -617,6 +619,11 @@ class MainActivity : AppCompatActivity() {
     // update, then updateApplication hands off to Bazaar. A fetch
     // failure is silent: the app works normally. The update.json
     // "forced" flag is inert for now — nothing auto-opens.
+    // v1.6.31: tapping the drawer's "به‌روزرسانی" row ALSO asks
+    // Bazaar itself (getLastUpdateState) on every tap, so a
+    // published update is still discovered when update.json is
+    // unreachable (e.g. GitHub filtered in Iran). The on-open
+    // check is unchanged: update.json only, no SDK call on open.
 
     private fun checkForUpdate() {
         Thread {
@@ -651,28 +658,107 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // v1.6.29: open the update bottom sheet from the drawer row.
-    // Reuses the cached update.json result when there is one; if the
-    // check has not finished (or failed), fetches once and then
-    // shows the sheet — or falls back to the Bazaar page when even
-    // the fetch fails.
+    // v1.6.31: open the update bottom sheet from the drawer row.
+    // Now ALSO asks Bazaar itself (BazaarUpdater SDK) on every tap:
+    // update.json lives on GitHub, which may one day be filtered in
+    // Iran — if it is unreachable, the SDK check is the only way
+    // the user still learns about a published update. The two
+    // checks run in parallel and the sheet opens once they settle,
+    // or after ~8s with whatever arrived; a hung GitHub fetch or
+    // a hung SDK callback never leaves the user staring at nothing.
+    // Merge rule: available = update.json says so OR the SDK says
+    // NeedUpdate. If the SDK errors, behaviour falls back exactly
+    // to the old update.json path (Bazaar page when that fails too).
     private fun openUpdateSheet() {
-        val info = pendingUpdateInfo
-        if (info != null) {
-            showUpdateSheet(info)
-            return
+        // Kick off the SDK check on every tap, even when update.json
+        // is cached — the store is the authority on what is live.
+        val latch = CountDownLatch(1)
+        val sdkResult = arrayOfNulls<UpdateResult>(1)
+        try {
+            BazaarUpdater.getLastUpdateState(this, object : OnUpdateResult {
+                override fun onResult(result: UpdateResult) {
+                    sdkResult[0] = result
+                    latch.countDown()
+                }
+            })
+        } catch (_: Exception) {
+            // The call itself threw (service binding failed) —
+            // treat as no SDK answer; update.json decides alone.
+            latch.countDown()
         }
         Thread {
-            val fresh = RemoteUpdate.fetch()
-            pendingUpdateInfo = fresh
-            val available = fresh != null &&
-                fresh.latestVersionCode > currentVersionCode()
-            runOnUiThread {
-                updateUpdateRow(fresh, available)
-                if (fresh != null) showUpdateSheet(fresh)
-                else openExternal(RemoteUpdate.DEFAULT_BAZAAR_URL)
+            val started = SystemClock.uptimeMillis()
+            val jsonInfo: RemoteUpdate.UpdateInfo? = pendingUpdateInfo
+                ?: RemoteUpdate.fetch().also { if (it != null) pendingUpdateInfo = it }
+            // Total tap-to-sheet budget ~8s: the SDK wait gets
+            // whatever is left after the update.json fetch.
+            val remaining = 8_000L - (SystemClock.uptimeMillis() - started)
+            try {
+                if (remaining > 0) latch.await(remaining, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                // Proceed with whatever arrived.
             }
+            runOnUiThread { finishOpenUpdateSheet(jsonInfo, sdkResult[0]) }
         }.start()
+    }
+
+    // v1.6.31: merge the update.json result with the SDK result
+    // from a drawer-row tap and show the sheet (or the old Bazaar
+    // page fallback when neither check answered at all).
+    private fun finishOpenUpdateSheet(
+        jsonInfo: RemoteUpdate.UpdateInfo?,
+        sdkResult: UpdateResult?
+    ) {
+        if (isFinishing || isDestroyed) return
+        val sdkNeed = sdkResult as? UpdateResult.NeedUpdate
+        val jsonAvailable = jsonInfo != null &&
+            jsonInfo.latestVersionCode > currentVersionCode()
+        val available = jsonAvailable || sdkNeed != null
+        val merged: RemoteUpdate.UpdateInfo? = when {
+            jsonInfo != null -> {
+                // The SDK knows a newer code than update.json does
+                // (json stale or flipped late): the SDK code wins,
+                // with a generic message — the json name/message
+                // belong to the older version.
+                val sdkCode = sdkNeed?.targetVersion?.toInt()
+                if (sdkCode != null && sdkCode > jsonInfo.latestVersionCode) {
+                    jsonInfo.copy(
+                        latestVersionCode = sdkCode,
+                        versionName = "",
+                        message = "نسخه‌ی جدید آرامیس بیوتی در کافه بازار منتشر شده."
+                    )
+                } else jsonInfo
+            }
+            sdkNeed != null -> RemoteUpdate.UpdateInfo(
+                // update.json unreachable, but Bazaar says an update
+                // is live: show the new-version sheet anyway.
+                latestVersionCode = sdkNeed.targetVersion.toInt(),
+                versionName = "",
+                message = "نسخه‌ی جدید آرامیس بیوتی در کافه بازار منتشر شده.",
+                bazaarUrl = RemoteUpdate.DEFAULT_BAZAAR_URL,
+                forced = false
+            )
+            sdkResult is UpdateResult.AlreadyUpdated -> RemoteUpdate.UpdateInfo(
+                // Bazaar itself says we are current (and update.json
+                // was unreachable): show the up-to-date sheet.
+                latestVersionCode = currentVersionCode(),
+                versionName = "",
+                message = "",
+                bazaarUrl = RemoteUpdate.DEFAULT_BAZAAR_URL,
+                forced = false
+            )
+            else -> null
+        }
+        if (merged == null) {
+            // Neither check answered: keep the old fallback.
+            openExternal(RemoteUpdate.DEFAULT_BAZAAR_URL)
+            return
+        }
+        // Keep the drawer row in sync with what the tap found, so a
+        // store-found update lights the dot even when update.json
+        // was unreachable.
+        updateUpdateRow(merged, available)
+        showUpdateSheet(merged)
     }
 
     // v1.6.29: the update bottom sheet (see bottom_sheet_update.xml
