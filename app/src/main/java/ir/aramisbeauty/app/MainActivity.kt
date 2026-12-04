@@ -208,32 +208,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, DealsActivity::class.java))
             drawer.closeDrawers()
         }
-        findViewById<View>(R.id.row_routine).setOnClickListener {
-            startActivity(Intent(this, RoutineActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_lens_guide).setOnClickListener {
-            startActivity(Intent(this, LensGuideActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_daily_message).setOnClickListener {
-            startActivity(Intent(this, DailyMessageActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_lucky_wheel).setOnClickListener {
-            startActivity(Intent(this, LuckyWheelActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_weather_style).setOnClickListener {
-            startActivity(Intent(this, WeatherStyleActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_gift_guide).setOnClickListener {
-            startActivity(Intent(this, GiftGuideActivity::class.java))
-            drawer.closeDrawers()
-        }
-        findViewById<View>(R.id.row_occasions).setOnClickListener {
-            startActivity(Intent(this, OccasionsActivity::class.java))
+        // v1.6.32: the 7 fun rows (routine, lens guide, daily message,
+        // lucky wheel, weather style, gift guide, occasions) were
+        // removed from the drawer — they now live in the fun hub.
+        findViewById<View>(R.id.row_fun_hub).setOnClickListener {
+            startActivity(Intent(this, FunHubActivity::class.java))
             drawer.closeDrawers()
         }
         // v1.6.29: the drawer update row opens the update bottom

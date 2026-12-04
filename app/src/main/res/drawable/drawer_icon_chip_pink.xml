@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.6.32: solid pink icon chip for the «امکانات تفریحی» drawer row
+     (the mockup's solid pink square with a white grid icon). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#D6336C" />
+    <corners android:radius="12dp" />
+</shape>
