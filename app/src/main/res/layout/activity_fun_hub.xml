@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.6.32: «امکانات تفریحی» hub — full-screen page, explicit light
+<!-- v1.6.32: «امکانات دیگر» hub — full-screen page, explicit light
      cream #FDF6F0 (never theme-default: the DayNight theme would make
      it near-black on a dark-mode phone). Header with RTL back chevron
      + centered title + subtitle with gold underline, then a 2-column
      grid of tiles, then the bottom hint line. Built to the approved
-     mockup (fun-hub-mockup.webp). -->
+     mockup (fun-hub-mockup.webp; the mockup still shows the old name
+     «امکانات تفریحی», renamed to «امکانات دیگر» by Mahdi 2026-12-04). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -23,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:fontFamily="@font/vazirmatn_bold"
-            android:text="امکانات تفریحی"
+            android:text="امکانات دیگر"
             android:textColor="@color/burgundy_dark"
             android:textSize="22sp" />
 
@@ -46,7 +47,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:fontFamily="@font/vazirmatn"
-        android:text="همه‌ی سرگرمی‌های آرامیس، یک‌جا"
+        android:text="همه‌ی امکان‌های آرامیس، یک‌جا"
         android:textColor="@color/gray_text"
         android:textSize="14sp" />
 

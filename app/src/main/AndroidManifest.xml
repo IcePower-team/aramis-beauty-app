@@ -104,7 +104,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
-        <!-- v1.6.32: fun-features hub ("امکانات تفریحی") — native screen -->
+        <!-- v1.6.32: fun-features hub ("امکانات دیگر") — native screen -->
         <activity
             android:name=".FunHubActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

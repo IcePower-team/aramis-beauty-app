@@ -15,13 +15,15 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * v1.6.32: «امکانات تفریحی» hub — one page with the fun features as
+ * v1.6.32: «امکانات دیگر» hub — one page with the fun features as
  * tiles, 2 per row (7 tiles, last one centered on its own row), built
- * to the approved mockup (fun-hub-mockup.webp). Each tile launches the
- * SAME activity the drawer used to launch — plain intents, no extras —
- * so everything reached through the hub behaves exactly as before
- * (e.g. the occasions screen's tap-to-gift-finder extras still work,
- * because they live inside OccasionsActivity itself).
+ * to the approved mockup (fun-hub-mockup.webp; the mockup still shows
+ * the old name «امکانات تفریحی», renamed by Mahdi 2026-12-04). Each
+ * tile launches the SAME activity the drawer used to launch — plain
+ * intents, no extras — so everything reached through the hub behaves
+ * exactly as before (e.g. the occasions screen's tap-to-gift-finder
+ * extras still work, because they live inside OccasionsActivity
+ * itself).
  */
 class FunHubActivity : AppCompatActivity() {
 

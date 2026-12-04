@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.6.32: grid icon for the «امکانات تفریحی» hub row — four squares,
+<!-- v1.6.32: grid icon for the «امکانات دیگر» hub row — four squares,
      like ic_grid but a dedicated drawable so the hub row keeps its own
      icon even if the deals row's icon ever changes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
