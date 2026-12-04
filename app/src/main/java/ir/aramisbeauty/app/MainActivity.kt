@@ -720,7 +720,7 @@ class MainActivity : AppCompatActivity() {
                 // (json stale or flipped late): the SDK code wins,
                 // with a generic message — the json name/message
                 // belong to the older version.
-                val sdkCode = sdkNeed?.targetVersion?.toInt()
+                val sdkCode = sdkNeed?.getTargetVersionCode()?.toInt()
                 if (sdkCode != null && sdkCode > jsonInfo.latestVersionCode) {
                     jsonInfo.copy(
                         latestVersionCode = sdkCode,
@@ -732,7 +732,7 @@ class MainActivity : AppCompatActivity() {
             sdkNeed != null -> RemoteUpdate.UpdateInfo(
                 // update.json unreachable, but Bazaar says an update
                 // is live: show the new-version sheet anyway.
-                latestVersionCode = sdkNeed.targetVersion.toInt(),
+                latestVersionCode = sdkNeed.getTargetVersionCode().toInt(),
                 versionName = "",
                 message = "نسخه‌ی جدید آرامیس بیوتی در کافه بازار منتشر شده.",
                 bazaarUrl = RemoteUpdate.DEFAULT_BAZAAR_URL,
