@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
  * "هدیه چی بخرم؟" — gift finder: three questions (recipient,
  * occasion, budget) suggest in-stock products inside the chosen
  * budget. For مادر / همسر / خواهر / دختر, or for عقد / سالگرد,
- * jewelry sorts first; within each group cheapest first. Prices are
+ * jewelry sorts first; within each group newest first. Prices are
  * never invented: the snapshot price shows first and a background
  * live check (same 4-thread pool / 8s timeout as LensGuide) refreshes
  * price/stock, falling back to the snapshot when the fetch fails.
@@ -203,7 +203,7 @@ class GiftGuideActivity : AppCompatActivity() {
 
     /**
      * Snapshot filter + ordering, then a background live check of up
-     * to 12 candidates; every candidate that is live InStock (live
+     * to 24 candidates; every candidate that is live InStock (live
      * price inside the budget when known) is kept, in ranked order.
      * A failed live fetch falls back to the candidate's snapshot
      * price/stock. The first 3 show at once; the rest are revealed
@@ -219,9 +219,9 @@ class GiftGuideActivity : AppCompatActivity() {
             .sortedWith(
                 compareByDescending<Catalog.ShopProduct> {
                     jewelryFirst && isJewelry(it)
-                }.thenBy { it.priceToman }
+                }.thenByDescending { it.id }
             )
-            .take(12)
+            .take(24)
 
         resultHolder.removeAllViews()
         if (candidates.isEmpty()) {
