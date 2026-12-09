@@ -110,6 +110,23 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
+        <!-- v1.6.36: lipstick shade guide ("راهنمای رنگ رژ") — native screen -->
+        <activity
+            android:name=".LipstickGuideActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
+        <!-- v1.6.36: makeup tutorials ("آموزش‌های آرایشی") — native screens -->
+        <activity
+            android:name=".TutorialsActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
+        <activity
+            android:name=".TutorialArticleActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
         <!-- v1.6.9: daily routine reminder. Re-registers the alarm on
              boot (alarms do not survive a reboot). -->
         <receiver

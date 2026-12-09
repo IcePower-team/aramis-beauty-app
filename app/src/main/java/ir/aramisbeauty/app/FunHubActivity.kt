@@ -16,14 +16,15 @@ import androidx.recyclerview.widget.RecyclerView
 
 /**
  * v1.6.32: «امکانات دیگر» hub — one page with the fun features as
- * tiles, 2 per row (7 tiles, last one centered on its own row), built
- * to the approved mockup (fun-hub-mockup.webp; the mockup still shows
- * the old name «امکانات تفریحی», renamed by Mahdi 2026-12-04). Each
- * tile launches the SAME activity the drawer used to launch — plain
- * intents, no extras — so everything reached through the hub behaves
- * exactly as before (e.g. the occasions screen's tap-to-gift-finder
- * extras still work, because they live inside OccasionsActivity
- * itself).
+ * tiles, 2 per row (8 tiles since v1.6.36 added the lipstick guide;
+ * with an odd count the last one is centered on its own row),
+ * built to the approved mockup (fun-hub-mockup.webp; the mockup
+ * still shows the old name «امکانات تفریحی», renamed by Mahdi
+ * 2026-12-04). Each tile launches the SAME activity the drawer
+ * used to launch — plain intents, no extras — so everything reached
+ * through the hub behaves exactly as before (e.g. the occasions
+ * screen's tap-to-gift-finder extras still work, because they live
+ * inside OccasionsActivity itself).
  */
 class FunHubActivity : AppCompatActivity() {
 
@@ -73,6 +74,12 @@ class FunHubActivity : AppCompatActivity() {
             "راهنمای انتخاب لنز", "لنز مناسب چشمات",
             R.drawable.ic_eye, R.drawable.fun_hub_circle_pink,
             Color.parseColor("#D6336C"), LensGuideActivity::class.java
+        ),
+        // v1.6.36: lipstick shade guide, next to the lens guide.
+        FunItem(
+            "راهنمای رنگ رژ", "رژ مناسب پوستت",
+            R.drawable.ic_lipstick, R.drawable.fun_hub_circle_gold,
+            Color.parseColor("#D6336C"), LipstickGuideActivity::class.java
         )
     )
 
@@ -90,11 +97,12 @@ class FunHubActivity : AppCompatActivity() {
 
         val grid = findViewById<RecyclerView>(R.id.fun_hub_grid)
         val layoutManager = GridLayoutManager(this, 2)
-        // The 7th tile spans both columns so it sits centered on its
-        // own row, like the mockup (its layout keeps it single-width).
+        // The last tile spans both columns and sits centered on its
+        // own row ONLY when the count is odd, like the mockup (with
+        // an even count every row is full — v1.6.36: 8 tiles).
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int =
-                if (position == items.size - 1) 2 else 1
+                if (position == items.size - 1 && items.size % 2 == 1) 2 else 1
         }
         grid.layoutManager = layoutManager
         grid.adapter = FunHubAdapter(items) { item ->
@@ -110,7 +118,9 @@ class FunHubActivity : AppCompatActivity() {
                 state: RecyclerView.State
             ) {
                 val position = parent.getChildAdapterPosition(view)
-                val span = if (position == items.size - 1) 2 else 1
+                // Same odd-count rule as the span lookup: only the
+                // centered last tile of an odd count loses side gaps.
+                val span = if (position == items.size - 1 && items.size % 2 == 1) 2 else 1
                 val gap = dp(6)
                 outRect.left = gap
                 outRect.right = gap
@@ -139,7 +149,7 @@ class FunHubActivity : AppCompatActivity() {
         }
 
         override fun getItemViewType(position: Int): Int =
-            if (position == items.size - 1) 1 else 0
+            if (position == items.size - 1 && items.size % 2 == 1) 1 else 0
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val layout = if (viewType == 1) R.layout.item_fun_hub_wide

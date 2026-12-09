@@ -219,6 +219,12 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, FunHubActivity::class.java))
             drawer.closeDrawers()
         }
+        // v1.6.36: makeup tutorials — its own drawer row, directly
+        // above the update row.
+        findViewById<View>(R.id.row_tutorials).setOnClickListener {
+            startActivity(Intent(this, TutorialsActivity::class.java))
+            drawer.closeDrawers()
+        }
         // v1.6.29: the drawer update row opens the update bottom
         // sheet (in both states — available and up to date).
         findViewById<View>(R.id.row_app_update).setOnClickListener {
