@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- v1.6.37: «فروشگاه ما» map — the same lightweight Leaflet-in-WebView
+     approach as the ariovila invitation (CDN Leaflet 1.9.4 + OSM tiles,
+     no native map SDK, so the APK stays light). Centered on the shop
+     (38.087713, 46.303766 — decoded from the shop's plus code
+     8HC838Q3+3GJ) with a pink pin. Tapping the pin calls back into
+     the app (Android.openNeshan) to open Neshan routing. If Leaflet
+     fails to load (no network), a short message is shown instead —
+     the app also swaps in its own fallback view on WebView errors. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #F0E9EC; }
+  #map { width: 100%; height: 100%; }
+  .shop-pin { background: transparent; border: none; }
+  .shop-pin svg { display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+  .map-error {
+    display: none; position: absolute; inset: 0;
+    align-items: center; justify-content: center;
+    color: #666; font-family: sans-serif; font-size: 14px; text-align: center;
+  }
+  .leaflet-control-attribution { font-size: 9px !important; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="map-error" id="mapError">نقشه با اینترنت بارگذاری می‌شود</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  function showError() {
+    document.getElementById('mapError').style.display = 'flex';
+  }
+  if (!window.L) { showError(); return; }
+  var lat = 38.087713, lng = 46.303766;
+  var map = L.map('map', { zoomControl: false }).setView([lat, lng], 16);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© OpenStreetMap'
+  }).addTo(map);
+  var pinHtml =
+    '<svg width="36" height="48" viewBox="0 0 36 48">' +
+    '<path fill="#D6336C" d="M18 0C8.1 0 0 8.1 0 18c0 13.5 18 30 18 30s18-16.5 18-30C36 8.1 27.9 0 18 0z"/>' +
+    '<circle fill="#FFFFFF" cx="18" cy="18" r="8"/>' +
+    '</svg>';
+  var marker = L.marker([lat, lng], {
+    icon: L.divIcon({ className: 'shop-pin', html: pinHtml, iconSize: [36, 48], iconAnchor: [18, 48] })
+  }).addTo(map);
+  marker.on('click', function () {
+    if (window.Android && Android.openNeshan) { Android.openNeshan(); }
+  });
+  // Leaflet in a WebView sometimes measures 0x0 on first layout;
+  // a late invalidateSize fixes the wide/blank first paint.
+  setTimeout(function () { map.invalidateSize(); }, 300);
+})();
+</script>
+</body>
+</html>

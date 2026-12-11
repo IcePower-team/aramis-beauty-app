@@ -122,6 +122,13 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
+        <!-- v1.6.37: our shop ("فروشگاه ما") — address, hours, map,
+             call + Neshan routing, social links — native screen -->
+        <activity
+            android:name=".OurShopActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
         <activity
             android:name=".TutorialArticleActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

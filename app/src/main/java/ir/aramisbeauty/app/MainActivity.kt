@@ -219,10 +219,16 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, FunHubActivity::class.java))
             drawer.closeDrawers()
         }
-        // v1.6.36: makeup tutorials — its own drawer row, directly
-        // above the update row.
+        // v1.6.36: makeup tutorials — its own drawer row, above the
+        // our-shop row.
         findViewById<View>(R.id.row_tutorials).setOnClickListener {
             startActivity(Intent(this, TutorialsActivity::class.java))
+            drawer.closeDrawers()
+        }
+        // v1.6.37: our shop — its own drawer row, directly above the
+        // update row.
+        findViewById<View>(R.id.row_our_shop).setOnClickListener {
+            startActivity(Intent(this, OurShopActivity::class.java))
             drawer.closeDrawers()
         }
         // v1.6.29: the drawer update row opens the update bottom
