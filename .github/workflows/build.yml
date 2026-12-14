@@ -3,6 +3,11 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'discounts.json'
+      - 'catalog.json'
+      - 'update.json'
+      - 'tutorials.json'
   workflow_dispatch:
 
 jobs:
