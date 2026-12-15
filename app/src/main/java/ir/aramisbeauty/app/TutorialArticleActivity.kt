@@ -46,6 +46,7 @@ class TutorialArticleActivity : AppCompatActivity() {
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
         const val EXTRA_PRODUCT_ID = "product_id"
+        const val EXTRA_PRODUCT_IDS = "product_ids"
         const val EXTRA_RELATED_NAME = "related_name"
         const val EXTRA_RELATED_PRICE = "related_price"
         const val EXTRA_RELATED_IMAGE = "related_image"
@@ -60,6 +61,7 @@ class TutorialArticleActivity : AppCompatActivity() {
     private lateinit var relatedHolder: LinearLayout
 
     private var productId: Int = -1
+    private var productIds: List<Int> = emptyList()
     private var fallbackName: String = ""
     private var fallbackPrice: Int = 0
     private var fallbackImage: String = ""
@@ -79,6 +81,10 @@ class TutorialArticleActivity : AppCompatActivity() {
         val url = intent.getStringExtra(EXTRA_URL).orEmpty()
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         productId = intent.getIntExtra(EXTRA_PRODUCT_ID, -1)
+        productIds = intent.getIntArrayExtra(EXTRA_PRODUCT_IDS)
+            ?.filter { it > 0 }?.distinct().orEmpty()
+        if (productIds.isEmpty() && productId > 0) productIds = listOf(productId)
+        if (productId <= 0) productId = productIds.firstOrNull() ?: -1
         fallbackName = intent.getStringExtra(EXTRA_RELATED_NAME).orEmpty()
         fallbackPrice = intent.getIntExtra(EXTRA_RELATED_PRICE, 0)
         fallbackImage = intent.getStringExtra(EXTRA_RELATED_IMAGE).orEmpty()
@@ -117,62 +123,83 @@ class TutorialArticleActivity : AppCompatActivity() {
         if (url.isNotEmpty()) webView.loadUrl(url)
 
         if (productId > 0) {
-            renderRelated(null)
+            renderRelated(null, productId)
             Thread { liveCheck() }.start()
         }
     }
 
+    /**
+     * v1.6.38: check the article's products in order and show the
+     * first one that is actually in stock — when the primary
+     * related product is out of stock, the next product the
+     * article introduces takes its place. A product whose live
+     * check fails (network) is not skipped on a guess; if every
+     * product is out of stock the primary stays, so the user can
+     * still reach its "خبرم کن" bell.
+     */
     private fun liveCheck() {
         val pool = Executors.newSingleThreadExecutor()
         try {
-            val future = pool.submit<LiveCheck.LiveInfo?> { LiveCheck.fetch(productId) }
-            val live = try {
-                future.get(8, TimeUnit.SECONDS)
-            } catch (e: Exception) {
-                null
+            var chosenId = productId
+            var chosenLive: LiveCheck.LiveInfo? = null
+            for (id in productIds) {
+                val future = pool.submit<LiveCheck.LiveInfo?> { LiveCheck.fetch(id) }
+                val live = try {
+                    future.get(8, TimeUnit.SECONDS)
+                } catch (e: Exception) {
+                    null
+                }
+                if (live == null) {
+                    if (id == productId) chosenLive = null
+                    break
+                }
+                if (live.inStock) {
+                    chosenId = id
+                    chosenLive = live
+                    break
+                }
+                if (id == productId) chosenLive = live
             }
-            handler.post { renderRelated(live) }
+            handler.post { renderRelated(chosenLive, chosenId) }
         } finally {
             pool.shutdown()
         }
     }
 
-    /** The mockup's "محصول مرتبط" card: label on top, then the
-     * product photo, name, live price with a green "موجود" badge,
-     * and the full-width pink "مشاهده محصول" button. */
-    private fun renderRelated(live: LiveCheck.LiveInfo?) {
+    /** The compact "محصول مرتبط" card (v1.6.38): one row with
+     * the product photo, name, live price with a green "موجود"
+     * badge, and a small pink "مشاهده" button. */
+    private fun renderRelated(live: LiveCheck.LiveInfo?, shownId: Int) {
         relatedHolder.removeAllViews()
         var product: Catalog.ShopProduct? = null
         var list: List<Catalog.ShopProduct> = Catalog.products
         RemoteCatalog.loadCached(this)?.let { list = Catalog.merge(it) }
-        product = list.firstOrNull { it.id == productId }
-        val displayName = live?.name ?: product?.name ?: fallbackName
-        val displayPrice = live?.priceToman ?: product?.priceToman ?: fallbackPrice
-        val imageUrl = product?.imageUrl?.takeIf { it.isNotEmpty() } ?: fallbackImage
+        product = list.firstOrNull { it.id == shownId }
+        // Fallbacks in the intent describe the primary product
+        // only; a substitute product takes its name/price/photo
+        // from the catalog (and its live check above).
+        val isPrimary = shownId == productId
+        val displayName = live?.name ?: product?.name
+            ?: if (isPrimary) fallbackName else ""
+        val displayPrice = live?.priceToman ?: product?.priceToman
+            ?: if (isPrimary) fallbackPrice else 0
+        val imageUrl = product?.imageUrl?.takeIf { it.isNotEmpty() }
+            ?: if (isPrimary) fallbackImage else ""
         val inStock = live?.inStock ?: product?.inStock
-        val productUrl = product?.url ?: "https://aramis-beauty.ir/product/$productId"
+        val productUrl = product?.url ?: "https://aramis-beauty.ir/product/$shownId"
         if (displayName.isEmpty()) return
 
-        val label = TextView(this).apply {
-            text = "محصول مرتبط"
-            setTextColor(ContextCompat.getColor(this@TutorialArticleActivity, R.color.burgundy_dark))
-            textSize = 15f
-            typeface = quizFontBold
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) }
-        }
-        relatedHolder.addView(label)
-
+        // v1.6.38: compact single-row card, about half the old
+        // height, so the article stays readable on small screens:
+        // photo, name + price, and a small "مشاهده" button.
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             background = ContextCompat.getDrawable(
                 this@TutorialArticleActivity, R.drawable.lens_result_card_bg
             )
             elevation = dp(3).toFloat()
-            setPadding(dp(16), dp(14), dp(16), dp(16))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -183,16 +210,8 @@ class TutorialArticleActivity : AppCompatActivity() {
             // one, so the user can reach the "خبرم کن" bell there.
             setOnClickListener { openProduct(productUrl) }
         }
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
         val photo = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(84), dp(84))
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
             background = ContextCompat.getDrawable(
                 this@TutorialArticleActivity, R.drawable.quiz_image_bg
             )
@@ -208,14 +227,15 @@ class TutorialArticleActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-            ).apply { marginStart = dp(12) }
+            ).apply { marginStart = dp(10) }
         }
         val name = TextView(this).apply {
             text = displayName
             setTextColor(ContextCompat.getColor(this@TutorialArticleActivity, R.color.burgundy_dark))
-            textSize = 15f
+            textSize = 14f
             typeface = quizFontBold
             maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         middle.addView(name)
         val priceRow = LinearLayout(this).apply {
@@ -224,13 +244,13 @@ class TutorialArticleActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(6) }
+            ).apply { topMargin = dp(3) }
         }
         if (displayPrice > 0) {
             val price = TextView(this).apply {
                 text = formatPrice(displayPrice)
                 setTextColor(ContextCompat.getColor(this@TutorialArticleActivity, R.color.deals_pink))
-                textSize = 15f
+                textSize = 14f
                 typeface = quizFontBold
             }
             priceRow.addView(price)
@@ -242,47 +262,49 @@ class TutorialArticleActivity : AppCompatActivity() {
                     this@TutorialArticleActivity, R.drawable.badge_stock_bg
                 )
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = 11f
                 typeface = quizFontBold
-                setPadding(dp(10), dp(3), dp(10), dp(3))
+                setPadding(dp(8), dp(2), dp(8), dp(2))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(8) }
+                ).apply { marginStart = dp(6) }
             }
             priceRow.addView(badge)
         } else if (inStock == false) {
             val badge = TextView(this).apply {
                 text = "ناموجود"
                 setTextColor(Color.parseColor("#C62828"))
-                textSize = 12f
+                textSize = 11f
                 typeface = quizFont
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(8) }
+                ).apply { marginStart = dp(6) }
             }
             priceRow.addView(badge)
         }
         middle.addView(priceRow)
-        row.addView(photo)
-        row.addView(middle)
-        card.addView(row)
         val cta = AppCompatButton(this).apply {
-            text = "مشاهده محصول"
+            text = "مشاهده"
             background = ContextCompat.getDrawable(
                 this@TutorialArticleActivity, R.drawable.lens_cta_button
             )
             backgroundTintList = null
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 13f
             typeface = quizFontBold
             isAllCaps = false
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(14), 0, dp(14), 0)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
-            ).apply { topMargin = dp(12) }
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)
+            ).apply { marginStart = dp(8) }
             setOnClickListener { openProduct(productUrl) }
         }
+        card.addView(photo)
+        card.addView(middle)
         card.addView(cta)
         relatedHolder.addView(card)
     }

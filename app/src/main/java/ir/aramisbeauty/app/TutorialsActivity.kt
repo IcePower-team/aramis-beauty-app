@@ -187,6 +187,10 @@ class TutorialsActivity : AppCompatActivity() {
             putExtra(TutorialArticleActivity.EXTRA_URL, item.url)
             putExtra(TutorialArticleActivity.EXTRA_TITLE, item.title)
             putExtra(TutorialArticleActivity.EXTRA_PRODUCT_ID, item.relatedProductId)
+            putExtra(
+                TutorialArticleActivity.EXTRA_PRODUCT_IDS,
+                item.relatedProductIds.toIntArray()
+            )
             putExtra(TutorialArticleActivity.EXTRA_RELATED_NAME, item.relatedName)
             putExtra(TutorialArticleActivity.EXTRA_RELATED_PRICE, item.relatedPriceToman)
             putExtra(TutorialArticleActivity.EXTRA_RELATED_IMAGE, item.relatedImageUrl)

@@ -34,6 +34,10 @@ object RemoteTutorials {
         val url: String,
         val category: String,
         val relatedProductId: Int,
+        // Every product the article introduces, primary first.
+        // When the primary is out of stock the article screen
+        // falls through to the next in-stock one in this list.
+        val relatedProductIds: List<Int>,
         val relatedName: String,
         val relatedPriceToman: Int,
         val relatedImageUrl: String
@@ -93,12 +97,22 @@ object RemoteTutorials {
                 val title = o.optString("title").trim()
                 val url = o.optString("url").trim()
                 if (title.isEmpty() || url.isEmpty()) continue
+                val primaryId = o.optInt("related_product_id", -1)
+                val ids = ArrayList<Int>()
+                o.optJSONArray("related_product_ids")?.let { arr ->
+                    for (j in 0 until arr.length()) {
+                        val id = arr.optInt(j, -1)
+                        if (id > 0 && id !in ids) ids.add(id)
+                    }
+                }
+                if (primaryId > 0 && primaryId !in ids) ids.add(0, primaryId)
                 out.add(
                     TutorialItem(
                         title = title,
                         url = url,
                         category = o.optString("category"),
-                        relatedProductId = o.optInt("related_product_id", -1),
+                        relatedProductId = primaryId,
+                        relatedProductIds = ids,
                         relatedName = o.optString("related_name"),
                         relatedPriceToman = o.optInt("related_price", 0),
                         relatedImageUrl = o.optString("related_image")
