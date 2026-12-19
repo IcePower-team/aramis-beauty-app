@@ -8,6 +8,7 @@ on:
       - 'catalog.json'
       - 'update.json'
       - 'tutorials.json'
+      - 'kif-update.json'
   workflow_dispatch:
 
 jobs:
