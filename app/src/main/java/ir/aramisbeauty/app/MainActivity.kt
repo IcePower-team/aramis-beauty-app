@@ -143,8 +143,11 @@ class MainActivity : AppCompatActivity() {
                 // (Shaparak switch) -> the card's bank PSP (*.shaparak.ir)
                 // -> back to the shop, so every *.shaparak.ir host must stay
                 // in-app too, or the payment page pops out to the browser.
+                // Installment gateways: snapppay.ir and TorobPay
+                // (torobpay.com / torob.com) likewise stay in-app (v1.6.39).
                 return if (host == "aramis-beauty.ir" || host.endsWith(".aramis-beauty.ir")
                     || host.endsWith("zarinpal.com") || host.endsWith("snapppay.ir")
+                    || host.endsWith("torobpay.com") || host.endsWith("torob.com")
                     || host == "shaparak.ir" || host.endsWith(".shaparak.ir")) {
                     // v1.6.21: record the tap for "دیده‌شده‌های اخیر"
                     // right away — the page-finish recording below
