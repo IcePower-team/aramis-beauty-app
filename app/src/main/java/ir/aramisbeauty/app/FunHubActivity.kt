@@ -88,7 +88,6 @@ class FunHubActivity : AppCompatActivity() {
         FunItem("لیست خرید اشتراکی", "برای کادو بفرست", R.drawable.ic_gift, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "wishlist"),
         FunItem("مقایسه دو محصول", "کدوم بهتره؟", R.drawable.ic_grid, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "compare"),
         FunItem("جستجوی صوتی", "بگو، پیداش کن", R.drawable.ic_search, R.drawable.fun_hub_circle_gold, Color.parseColor("#4A0819"), NewFeaturesActivity::class.java, "voice"),
-        FunItem("کارت وفاداری", "خرید کن، جایزه بگیر", R.drawable.ic_star, R.drawable.fun_hub_circle_gold, Color.parseColor("#C9A227"), NewFeaturesActivity::class.java, "loyalty"),
         FunItem("نظرسنجی هفته", "رأی بده", R.drawable.ic_chat, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "poll"),
         FunItem("کاتالوگ آفلاین", "بدون اینترنت هم ببین", R.drawable.ic_home, R.drawable.fun_hub_circle_gold, Color.parseColor("#4A0819"), NewFeaturesActivity::class.java, "offline")
     )

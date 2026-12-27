@@ -34,8 +34,8 @@ import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /** v1.6.40 feature round: routine calendar, expiry, undertone, wishlist,
- * compare, voice search, loyalty, weekly poll (local), offline catalog.
- * All data on-device except catalog/loyalty config downloads. */
+ * compare, voice search, weekly poll (local), offline catalog.
+ * All data on-device except catalog downloads. */
 class NewFeaturesActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private var products: List<Catalog.ShopProduct> = Catalog.products
@@ -62,7 +62,7 @@ class NewFeaturesActivity : AppCompatActivity() {
             "routine" -> routineScreen(); "expiry" -> expiryScreen()
             "undertone" -> undertoneScreen(); "wishlist" -> wishlistScreen()
             "compare" -> compareScreen(); "voice" -> voiceScreen()
-            "loyalty" -> loyaltyScreen(); "poll" -> pollScreen()
+            "poll" -> pollScreen()
             "offline" -> offlineScreen(); else -> routineScreen()
         }
     }
@@ -76,21 +76,21 @@ class NewFeaturesActivity : AppCompatActivity() {
         typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.RIGHT
         setPadding(0, dp(6), 0, dp(10))
     }.also { root.addView(it) }
-    private fun label(t: String, size: Float = 15f) = TextView(this).apply {
+    private fun label(t: String, size: Float = 15f, parent: LinearLayout = root) = TextView(this).apply {
         text = t; textSize = size; setTextColor(Color.parseColor("#333333")); gravity = Gravity.RIGHT
         setPadding(0, dp(6), 0, dp(6))
-    }.also { root.addView(it) }
-    private fun btn(t: String, click: () -> Unit) = Button(this).apply {
+    }.also { parent.addView(it) }
+    private fun btn(t: String, parent: LinearLayout = root, click: () -> Unit) = Button(this).apply {
         text = t; textSize = 15f; setTextColor(Color.WHITE)
         setBackgroundColor(Color.parseColor("#D6336C"))
         layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { setMargins(0, dp(6), 0, dp(6)) }
         setOnClickListener { click() }
-    }.also { root.addView(it) }
-    private fun input(hint: String) = EditText(this).apply {
+    }.also { parent.addView(it) }
+    private fun input(hint: String, parent: LinearLayout = root) = EditText(this).apply {
         this.hint = hint; textSize = 15f; gravity = Gravity.RIGHT
         setTextColor(Color.parseColor("#222222")); setHintTextColor(Color.parseColor("#888888"))
         layoutParams = LinearLayout.LayoutParams(-1, dp(52))
-    }.also { root.addView(it) }
+    }.also { parent.addView(it) }
     private fun back() = btn("بازگشت") { finish() }
     private fun norm(s: String) = s.replace('ي', 'ی').replace('ك', 'ک').replace("\u200c", " ").lowercase()
     private fun search(q: String, inStockOnly: Boolean = false): List<Catalog.ShopProduct> {
@@ -98,7 +98,7 @@ class NewFeaturesActivity : AppCompatActivity() {
         return products.filter { (!inStockOnly || it.inStock) && norm(it.name).contains(nq) }
             .sortedByDescending { it.inStock }.take(12)
     }
-    private fun productRow(p: Catalog.ShopProduct, actionLabel: String? = null, action: ((Catalog.ShopProduct) -> Unit)? = null) {
+    private fun productRow(p: Catalog.ShopProduct, actionLabel: String? = null, parent: LinearLayout = root, action: ((Catalog.ShopProduct) -> Unit)? = null) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8)); setBackgroundColor(Color.WHITE)
@@ -116,7 +116,7 @@ class NewFeaturesActivity : AppCompatActivity() {
             text = actionLabel; setOnClickListener { action(p) }
         })
         row.setOnClickListener { openProduct(p) }
-        root.addView(row)
+        parent.addView(row)
     }
     private fun openProduct(p: Catalog.ShopProduct) {
         startActivity(Intent(this, MainActivity::class.java).apply {
@@ -125,13 +125,25 @@ class NewFeaturesActivity : AppCompatActivity() {
         })
     }
     private fun searchBox(hint: String, inStockOnly: Boolean = false, actionLabel: String, action: (Catalog.ShopProduct) -> Unit) {
-        val q = input(hint); val holderStart = root.childCount
-        btn("جستجو") {
-            while (root.childCount > holderStart + 1) root.removeViewAt(root.childCount - 1)
-            val res = search(q.text.toString(), inStockOnly)
-            if (res.isEmpty()) label("محصولی پیدا نشد.")
-            res.forEach { productRow(it, actionLabel, action) }
+        // Each search box owns its container: clearing results must never
+        // remove sibling controls (the compare screen has two search boxes).
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
         }
+        root.addView(box)
+        val q = input(hint, box)
+        val results = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }
+        btn("جستجو", box) {
+            results.removeAllViews()
+            val res = search(q.text.toString(), inStockOnly)
+            if (res.isEmpty()) label("محصولی پیدا نشد.", parent = results)
+            res.forEach { productRow(it, actionLabel, results, action) }
+        }
+        box.addView(results)
     }
     private fun jsonArr(key: String): JSONArray = try { JSONArray(prefs.getString(key, "[]")) } catch (_: Exception) { JSONArray() }
     private fun saveArr(key: String, arr: JSONArray) = prefs.edit().putString(key, arr.toString()).apply()
@@ -283,22 +295,34 @@ class NewFeaturesActivity : AppCompatActivity() {
     // ---------- 5) wheel: existing LuckyWheelActivity (native, server draw) ----------
 
     // ---------- 6) Compare ----------
+    private var compareResult: LinearLayout? = null
     private fun compareScreen() {
+        compareA = null; compareB = null
         title("مقایسه دو محصول ⚖️")
         label("دو محصول رو انتخاب کن تا قیمت و موجودی‌شون کنار هم دیده بشه.")
         searchBox("محصول اول", false, "انتخاب اول") { compareA = it; showCompare() }
         searchBox("محصول دوم", false, "انتخاب دوم") { compareB = it; showCompare() }
+        compareResult = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }.also { root.addView(it) }
+        btn("پاک کردن انتخاب‌ها") { compareA = null; compareB = null; showCompare() }
+        showCompare()
         back()
     }
     private fun showCompare() {
+        val box = compareResult ?: return
+        box.removeAllViews() // rebuild, never stack duplicate results
         val a = compareA; val b = compareB
-        label("اول: ${a?.name ?: "—"}"); label("دوم: ${b?.name ?: "—"}")
+        label("اول: ${a?.name ?: "هنوز انتخاب نشده"}", parent = box)
+        label("دوم: ${b?.name ?: "هنوز انتخاب نشده"}", parent = box)
         if (a != null && b != null) {
-            label("💰 ${a.name}: ${money(a.priceToman)} (${if (a.inStock) "موجود" else "ناموجود"})")
-            label("💰 ${b.name}: ${money(b.priceToman)} (${if (b.inStock) "موجود" else "ناموجود"})")
+            if (a.id == b.id) { label("هر دو انتخاب یک محصوله؛ محصول دوم رو عوض کن.", parent = box); return }
+            label("💰 ${a.name}: ${money(a.priceToman)} (${if (a.inStock) "موجود" else "ناموجود"})", parent = box)
+            label("💰 ${b.name}: ${money(b.priceToman)} (${if (b.inStock) "موجود" else "ناموجود"})", parent = box)
             val diff = abs(a.priceToman - b.priceToman)
-            label(if (diff == 0) "قیمت‌ها برابرن." else "اختلاف قیمت: ${money(diff)} — ارزان‌تر: ${if (a.priceToman < b.priceToman) a.name else b.name}", 16f)
-            productRow(a); productRow(b)
+            label(if (diff == 0) "قیمت‌ها برابرن." else "اختلاف قیمت: ${money(diff)} — ارزان‌تر: ${if (a.priceToman < b.priceToman) a.name else b.name}", 16f, box)
+            productRow(a, parent = box); productRow(b, parent = box)
         }
     }
 
@@ -316,37 +340,6 @@ class NewFeaturesActivity : AppCompatActivity() {
             catch (_: Exception) { Toast.makeText(this, "تشخیص گفتار روی این گوشی در دسترس نیست؛ تایپ کن.", Toast.LENGTH_LONG).show() }
         }
         searchBox("یا اسم محصول رو تایپ کن", false, "مشاهده") { openProduct(it) }
-        back()
-    }
-
-    // ---------- 8) Loyalty ----------
-    private fun loyaltyScreen() {
-        title("کارت وفاداری 💎")
-        val count = prefs.getInt("loyalty_count", 0)
-        val goal = 5
-        label("خریدهای ثبت‌شده: ${fa(count)} از ${fa(goal)}", 18f)
-        label("⬛".repeat(minOf(count, goal)) + "⬜".repeat(maxOf(0, goal - count)), 20f)
-        val codeBox = label("در حال بررسی کد تخفیف…")
-        thread {
-            var code = ""
-            try {
-                val conn = URL("https://raw.githubusercontent.com/IcePower-team/aramis-beauty-app/main/loyalty.json")
-                    .openConnection() as HttpURLConnection
-                conn.connectTimeout = 8000; conn.readTimeout = 8000
-                if (conn.responseCode == 200) code = JSONObject(conn.inputStream.bufferedReader().readText()).optString("code")
-            } catch (_: Exception) { }
-            runOnUiThread {
-                codeBox.text = when {
-                    count < goal -> "با ${fa(goal - count)} خرید دیگه کارتت کامل می‌شه."
-                    code.isNotBlank() -> "🎉 کارتت کامل شد! کد تخفیف تو: $code"
-                    else -> "🎉 کارتت کامل شد! کد تخفیف وفاداری به‌زودی فعال می‌شه؛ از فروشگاه بپرس."
-                }
-            }
-        }
-        btn("ثبت خرید جدید") {
-            prefs.edit().putInt("loyalty_count", count + 1).apply(); recreate()
-        }
-        label("خرید رو بعد از هر سفارش اینجا ثبت کن؛ شمارش روی خود گوشی ذخیره می‌شه.")
         back()
     }
 
