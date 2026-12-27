@@ -129,6 +129,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
+        <activity android:name=".NewFeaturesActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <receiver android:name=".FeatureAlarmReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
         <activity
             android:name=".TutorialArticleActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
@@ -197,4 +202,8 @@
             android:value="aramis_updates" />
     </application>
 
+    <queries>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+    </queries>
 </manifest>

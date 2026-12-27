@@ -34,7 +34,8 @@ class FunHubActivity : AppCompatActivity() {
         val iconRes: Int,
         val circleRes: Int,
         val iconColor: Int,
-        val target: Class<*>
+        val target: Class<*>,
+        val mode: String? = null
     )
 
     // Order matches the mockup (RTL: first tile is top-right).
@@ -80,7 +81,16 @@ class FunHubActivity : AppCompatActivity() {
             "راهنمای رنگ رژ", "رژ مناسب پوستت",
             R.drawable.ic_lipstick, R.drawable.fun_hub_circle_gold,
             Color.parseColor("#D6336C"), LipstickGuideActivity::class.java
-        )
+        ),
+        FunItem("تقویم روتین پوستی", "صبح و شب، با تیک روزانه", R.drawable.ic_calendar, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "routine"),
+        FunItem("تاریخ انقضای محصول‌ها", "قبل تموم شدن خبرت می‌کنیم", R.drawable.ic_notification, R.drawable.fun_hub_circle_gold, Color.parseColor("#4A0819"), NewFeaturesActivity::class.java, "expiry"),
+        FunItem("آزمون رنگ پوست", "ته‌رنگ پوستت چیه؟", R.drawable.ic_eye, R.drawable.fun_hub_circle_gold, Color.parseColor("#C9A227"), NewFeaturesActivity::class.java, "undertone"),
+        FunItem("لیست خرید اشتراکی", "برای کادو بفرست", R.drawable.ic_gift, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "wishlist"),
+        FunItem("مقایسه دو محصول", "کدوم بهتره؟", R.drawable.ic_grid, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "compare"),
+        FunItem("جستجوی صوتی", "بگو، پیداش کن", R.drawable.ic_search, R.drawable.fun_hub_circle_gold, Color.parseColor("#4A0819"), NewFeaturesActivity::class.java, "voice"),
+        FunItem("کارت وفاداری", "خرید کن، جایزه بگیر", R.drawable.ic_star, R.drawable.fun_hub_circle_gold, Color.parseColor("#C9A227"), NewFeaturesActivity::class.java, "loyalty"),
+        FunItem("نظرسنجی هفته", "رأی بده", R.drawable.ic_chat, R.drawable.fun_hub_circle_pink, Color.parseColor("#D6336C"), NewFeaturesActivity::class.java, "poll"),
+        FunItem("کاتالوگ آفلاین", "بدون اینترنت هم ببین", R.drawable.ic_home, R.drawable.fun_hub_circle_gold, Color.parseColor("#4A0819"), NewFeaturesActivity::class.java, "offline")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,7 +116,7 @@ class FunHubActivity : AppCompatActivity() {
         }
         grid.layoutManager = layoutManager
         grid.adapter = FunHubAdapter(items) { item ->
-            startActivity(Intent(this, item.target))
+            startActivity(Intent(this, item.target).apply { item.mode?.let { putExtra("mode", it) } })
         }
         // Even gaps between tiles (the grid padding supplies the outer
         // margin); no divider — the cards carry their own shadow.
