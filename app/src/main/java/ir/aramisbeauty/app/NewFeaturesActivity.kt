@@ -501,19 +501,55 @@ class NewFeaturesActivity : AppCompatActivity() {
     }
 
     // ---------- 7) Voice search ----------
+    private var voiceInput: EditText? = null
+    private var voiceResults: LinearLayout? = null
+    private var voiceStatus: TextView? = null
+    private fun runVoiceSearch() {
+        val box = voiceResults ?: return
+        box.removeAllViews()
+        val q = voiceInput?.text?.toString()?.trim().orEmpty()
+        if (q.isEmpty()) { label("اول اسم محصول رو بگو یا تایپ کن.", parent = box); return }
+        // Exact phrase first, then token overlap: spoken names often carry
+        // extra words («کرم آبرسان فاربن رو می‌خوام») that a contains() misses.
+        var res = search(q)
+        if (res.isEmpty()) {
+            val tokens = norm(q).split(Regex("\\s+")).filter { it.length > 2 }
+            res = products.map { p -> p to tokens.count { t -> norm(p.name).contains(t) } }
+                .filter { it.second > 0 }
+                .sortedWith(compareByDescending<Pair<Catalog.ShopProduct, Int>> { it.second }
+                    .thenByDescending { it.first.inStock })
+                .map { it.first }.take(12)
+        }
+        if (res.isEmpty()) label("محصولی با «$q» پیدا نشد؛ اسمش رو کوتاه‌تر بگو یا تایپ کن.", parent = box)
+        res.forEach { productRow(it, "مشاهده", box) { p -> openProduct(p) } }
+    }
     private fun voiceScreen() {
         title("جستجوی صوتی 🎙️")
         label("اسم محصول رو بگو تا پیداش کنیم. اگه گوشی تشخیص گفتار فارسی نداشته باشه، با تایپ هم می‌تونی جستجو کنی.")
+        // The search box lives here (not inside searchBox) so the recognizer
+        // result can fill it and trigger the search automatically.
+        voiceInput = input("اسم محصول")
+        voiceStatus = label("")
         btn("🎙️ بگو") {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
                 putExtra(RecognizerIntent.EXTRA_PROMPT, "اسم محصول رو بگو")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             }
             try { @Suppress("DEPRECATION") startActivityForResult(intent, 43) }
-            catch (_: Exception) { Toast.makeText(this, "تشخیص گفتار روی این گوشی در دسترس نیست؛ تایپ کن.", Toast.LENGTH_LONG).show() }
+            catch (_: Exception) {
+                voiceStatus?.text = "تشخیص گفتار روی این گوشی در دسترس نیست؛ اسم محصول رو تایپ کن."
+                Toast.makeText(this, "تشخیص گفتار روی این گوشی در دسترس نیست؛ تایپ کن.", Toast.LENGTH_LONG).show()
+            }
         }
-        searchBox("یا اسم محصول رو تایپ کن", false, "مشاهده") { openProduct(it) }
+        btn("جستجو") { runVoiceSearch() }
+        voiceResults = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }.also { root.addView(it) }
         back()
     }
 
@@ -567,6 +603,12 @@ class NewFeaturesActivity : AppCompatActivity() {
     @Deprecated("activity result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        // Voice errors must surface, never fail silently: some recognizers
+        // return RESULT_CANCELED or no extras when nothing was heard.
+        if (requestCode == 43 && resultCode != Activity.RESULT_OK) {
+            voiceStatus?.text = "چیزی شنیده نشد؛ دوباره «بگو» رو بزن و اسم محصول رو واضح بگو، یا تایپش کن."
+            return
+        }
         if (resultCode != Activity.RESULT_OK || data == null) return
         when (requestCode) {
             41 -> (data.extras?.get("data") as? Bitmap)?.let { analyzeUndertone(it) }
@@ -577,12 +619,21 @@ class NewFeaturesActivity : AppCompatActivity() {
                 } catch (_: Exception) { label("عکس خوانده نشد.") }
             }
             43 -> {
-                val text = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-                if (text.isNullOrBlank()) { label("چیزی شنیده نشد؛ دوباره بگو."); return }
-                label("شنیدم: «$text»", 17f)
-                val res = search(text)
-                if (res.isEmpty()) label("محصولی با این اسم پیدا نشد.")
-                res.forEach { productRow(it) }
+                // Standard extra, plus the key some OEM recognizers use.
+                val candidates = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?: data.getStringArrayListExtra("results_recognition")
+                    ?: data.getStringArrayListExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS)
+                val text = candidates?.firstOrNull { it.isNotBlank() }?.trim()
+                if (text.isNullOrBlank()) {
+                    voiceStatus?.text = "چیزی شنیده نشد؛ دوباره «بگو» رو بزن و اسم محصول رو واضح بگو، یا تایپش کن."
+                    return
+                }
+                // Fill the search box and search right away — the reported bug
+                // was the spoken name never reaching the box.
+                voiceInput?.setText(text)
+                voiceInput?.setSelection(text.length)
+                voiceStatus?.text = "شنیدم: «$text»"
+                runVoiceSearch()
             }
         }
     }
