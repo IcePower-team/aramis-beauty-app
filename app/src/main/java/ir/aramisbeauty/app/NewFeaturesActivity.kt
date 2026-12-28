@@ -2,7 +2,6 @@ package ir.aramisbeauty.app
 
 import android.app.Activity
 import android.app.AlarmManager
-import android.app.DatePickerDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -72,6 +71,25 @@ class NewFeaturesActivity : AppCompatActivity() {
     // ---------- UI helpers ----------
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun fa(s: Any): String = s.toString().map { if (it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("")
+    // All user-facing dates are Jalali (Mahdi 2026-12-28); internal storage
+    // keys stay Gregorian so existing ticks/votes keep working.
+    private val jalaliMonths = arrayOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+    private val jalaliWeekdays = arrayOf("","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه")
+    private fun persianCal(millis: Long): android.icu.util.Calendar =
+        android.icu.util.Calendar.getInstance(android.icu.util.ULocale("fa_IR@calendar=persian")).apply { timeInMillis = millis }
+    private fun jalali(millis: Long, withTime: Boolean = false, withWeekday: Boolean = false): String {
+        val c = persianCal(millis)
+        val base = "${fa(c.get(android.icu.util.Calendar.DAY_OF_MONTH))} ${jalaliMonths[c.get(android.icu.util.Calendar.MONTH)]} ${fa(c.get(android.icu.util.Calendar.YEAR))}"
+        val dated = if (withWeekday) "${jalaliWeekdays[c.get(android.icu.util.Calendar.DAY_OF_WEEK)]}، $base" else base
+        if (!withTime) return dated
+        val hh = String.format(Locale.US, "%02d", c.get(android.icu.util.Calendar.HOUR_OF_DAY))
+        val mm = String.format(Locale.US, "%02d", c.get(android.icu.util.Calendar.MINUTE))
+        return "$dated، ساعت ${fa(hh)}:${fa(mm)}"
+    }
+    private fun jalaliDayMonth(millis: Long): String {
+        val c = persianCal(millis)
+        return "${fa(c.get(android.icu.util.Calendar.DAY_OF_MONTH))} ${jalaliMonths[c.get(android.icu.util.Calendar.MONTH)]}"
+    }
     private fun money(v: Int) = fa(String.format(Locale.US, "%,d", v).replace(',', '٬')) + " تومان"
     private fun title(t: String) = TextView(this).apply {
         text = t; textSize = 22f; setTextColor(Color.parseColor("#4A0819"))
@@ -170,6 +188,7 @@ class NewFeaturesActivity : AppCompatActivity() {
     private fun routineScreen() {
         title("تقویم روتین پوستی 🌸")
         label("روتین صبح و شب رو از محصول‌های واقعی فروشگاه بچین، هر روز تیک بزن و یادآوری بگیر.")
+        label("امروز: ${jalali(System.currentTimeMillis(), withWeekday = true)}", 16f)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         for ((slot, name) in listOf("morning" to "☀️ روتین صبح", "night" to "🌙 روتین شب")) {
             label(name, 18f)
@@ -204,9 +223,9 @@ class NewFeaturesActivity : AppCompatActivity() {
             val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -d) }
             val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
             val any = prefs.all.keys.any { it.startsWith("tick_$key") && prefs.getBoolean(it, false) }
-            sb.append(if (any) "✅ " else "⬜ ")
+            sb.append("${jalaliDayMonth(cal.timeInMillis)} ${if (any) "✅" else "⬜"}\n")
         }
-        label(sb.toString(), 18f); back()
+        label(sb.toString().trim(), 15f); back()
     }
 
     // ---------- 2) Expiry tracker ----------
@@ -218,25 +237,78 @@ class NewFeaturesActivity : AppCompatActivity() {
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i); val p = products.firstOrNull { it.id == o.getInt("id") }
             val days = ((o.getLong("end") - System.currentTimeMillis()) / 86400000).toInt()
-            label("• ${p?.name ?: o.optString("name")} — ${if (days >= 0) fa(days) + " روز مانده" else "تمام شده"}")
+            label("• ${p?.name ?: o.optString("name")} — پایان: ${jalali(o.getLong("end"))} — ${if (days >= 0) fa(days) + " روز مانده" else "تمام شده"}")
             if (p != null && days <= 14) productRow(p, "خرید دوباره") { openProduct(it) }
         }
         searchBox("جستجوی محصول خریداری‌شده", false, "انتخاب") { p ->
             expiryPick = p; label("انتخاب شد: ${p.name} — حالا تاریخ پایان رو انتخاب کن.")
-            btn("انتخاب تاریخ پایان") {
-                val c = Calendar.getInstance()
-                DatePickerDialog(this, { _, y, m, d ->
-                    val end = Calendar.getInstance().apply { set(y, m, d, 10, 0, 0) }.timeInMillis
-                    val a = jsonArr("expiry")
-                    a.put(JSONObject().put("id", p.id).put("name", p.name).put("end", end))
-                    saveArr("expiry", a)
-                    FeatureAlarmReceiver.scheduleOnce(this, p.id, end - 7L * 86400000,
-                        "محصولت داره تموم می‌شه 🌸", "${p.name} تا ۷ روز دیگه تموم می‌شه؛ برای خرید دوباره آماده‌ای؟")
-                    Toast.makeText(this, "ثبت شد ✅", Toast.LENGTH_SHORT).show(); recreate()
-                }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
-            }
+            btn("انتخاب تاریخ پایان") { jalaliDatePopup(p) }
         }
         back()
+    }
+
+    private fun jalaliDatePopup(p: Catalog.ShopProduct) {
+        // Jalali year/month/day picker (no Gregorian DatePickerDialog).
+        val now = persianCal(System.currentTimeMillis())
+        val curYear = now.get(android.icu.util.Calendar.YEAR)
+        val years = (curYear..curYear + 5).toList()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(14), dp(18), dp(10)); setBackgroundColor(Color.parseColor("#FDF6F0"))
+        }
+        box.addView(TextView(this).apply {
+            text = "تاریخ پایان ${p.name}"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#4A0819")); gravity = Gravity.RIGHT
+        })
+        fun spinner(items: List<String>, sel: Int): Spinner {
+            val sp = Spinner(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(4), dp(8), dp(4), dp(8)) }
+                background = rounded("#FFFFFF", 20, "#E8C9D4"); setPadding(dp(10), 0, dp(10), 0)
+            }
+            sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, items).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            sp.setSelection(sel.coerceIn(0, items.size - 1)); return sp
+        }
+        val daySp = spinner((1..31).map { fa(it) }, now.get(android.icu.util.Calendar.DAY_OF_MONTH) - 1)
+        val monthSp = spinner(jalaliMonths.toList(), now.get(android.icu.util.Calendar.MONTH))
+        val yearSp = spinner(years.map { fa(it) }, 0)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }
+        row.addView(daySp); row.addView(monthSp); row.addView(yearSp); box.addView(row)
+        var dialog: AlertDialog? = null
+        btn("ثبت تاریخ پایان", box) {
+            val y = years[yearSp.selectedItemPosition]
+            val m = monthSp.selectedItemPosition
+            val endCal = persianCal(System.currentTimeMillis()).apply {
+                set(android.icu.util.Calendar.YEAR, y)
+                set(android.icu.util.Calendar.MONTH, m)
+                set(android.icu.util.Calendar.DAY_OF_MONTH, 1)
+            }
+            val maxDay = endCal.getActualMaximum(android.icu.util.Calendar.DAY_OF_MONTH)
+            val d = (daySp.selectedItemPosition + 1).coerceAtMost(maxDay)
+            endCal.apply {
+                set(android.icu.util.Calendar.DAY_OF_MONTH, d)
+                set(android.icu.util.Calendar.HOUR_OF_DAY, 10)
+                set(android.icu.util.Calendar.MINUTE, 0)
+                set(android.icu.util.Calendar.SECOND, 0)
+                set(android.icu.util.Calendar.MILLISECOND, 0)
+            }
+            val end = endCal.timeInMillis
+            val a = jsonArr("expiry")
+            a.put(JSONObject().put("id", p.id).put("name", p.name).put("end", end))
+            saveArr("expiry", a)
+            FeatureAlarmReceiver.scheduleOnce(this, p.id, end - 7L * 86400000,
+                "محصولت داره تموم می‌شه 🌸", "${p.name} تا ۷ روز دیگه تموم می‌شه؛ برای خرید دوباره آماده‌ای؟")
+            dialog?.dismiss()
+            Toast.makeText(this, "ثبت شد ✅ پایان: ${jalali(end)}", Toast.LENGTH_LONG).show(); recreate()
+        }
+        ghostBtn("بعداً", box) { dialog?.dismiss() }
+        dialog = AlertDialog.Builder(this).setView(box).create()
+        dialog.window?.setBackgroundDrawable(rounded("#FDF6F0", 28))
+        dialog.show()
     }
 
     // ---------- 3) Undertone ----------
@@ -559,6 +631,7 @@ class NewFeaturesActivity : AppCompatActivity() {
         val week = SimpleDateFormat("yyyy-ww", Locale.US).format(Date())
         val options = listOf("رژ قرمز ❤️", "رژ نود 🤎", "رژ صورتی 🌸", "برق لب ✨")
         label("این هفته کدوم رنگ رژ؟")
+        label("امروز: ${jalali(System.currentTimeMillis(), withWeekday = true)}", 14f)
         val voted = prefs.getString("poll_voted_$week", null)
         options.forEach { opt ->
             val votes = prefs.getInt("poll_${week}_$opt", 0)
@@ -578,7 +651,7 @@ class NewFeaturesActivity : AppCompatActivity() {
         title("کاتالوگ آفلاین 📦")
         val cachedAt = prefs.getLong("offline_cached_at", 0)
         label(if (cachedAt == 0L) "هنوز کاتالوگی دانلود نشده." else
-            "آخرین دانلود: ${fa(SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US).format(Date(cachedAt)))} — قیمت‌ها مال همون زمانن.")
+            "آخرین دانلود: ${jalali(cachedAt, withTime = true, withWeekday = true)} — قیمت‌ها مال همون زمانن.")
         btn("⬇️ دانلود/به‌روزرسانی کاتالوگ") {
             Toast.makeText(this, "در حال دانلود…", Toast.LENGTH_SHORT).show()
             thread {

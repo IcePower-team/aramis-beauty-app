@@ -228,10 +228,16 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, TutorialsActivity::class.java))
             drawer.closeDrawers()
         }
-        // v1.6.37: our shop — its own drawer row, directly above the
-        // update row.
+        // v1.6.37: our shop — its own drawer row, above the
+        // voice-search and update rows.
         findViewById<View>(R.id.row_our_shop).setOnClickListener {
             startActivity(Intent(this, OurShopActivity::class.java))
+            drawer.closeDrawers()
+        }
+        // v1.6.45: voice search — its own drawer row, directly above
+        // the update row (which stays last).
+        findViewById<View>(R.id.row_voice_search).setOnClickListener {
+            startActivity(Intent(this, NewFeaturesActivity::class.java).putExtra("mode", "voice"))
             drawer.closeDrawers()
         }
         // v1.6.29: the drawer update row opens the update bottom

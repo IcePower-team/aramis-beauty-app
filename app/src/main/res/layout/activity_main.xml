@@ -453,7 +453,7 @@
 
             <!-- v1.6.32: fun-features hub — sits AFTER the features group
                  (outside it, so it stays visible when the group is
-                 collapsed) and DIRECTLY ABOVE the update row, which
+                 collapsed) and above the voice-search row; the update row
                  stays the last row of the drawer menu (standing rule).
                  Light-pink highlight + «جدید» badge, like the mockup. -->
             <View
@@ -572,7 +572,7 @@
                 android:background="#2E000000" />
 
             <!-- v1.6.37: our shop — its own drawer row, sits AFTER the
-                 tutorials row and DIRECTLY ABOVE the update row, which
+                 tutorials row and above the voice-search row; the update row
                  stays the last row of the drawer menu (standing rule). -->
             <LinearLayout
                 android:id="@+id/row_our_shop"
@@ -606,6 +606,53 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:text="@string/nav_our_shop"
+                    android:textColor="@color/drawer_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="56dp"
+                android:layout_marginEnd="12dp"
+                android:background="#2E000000" />
+
+            <!-- v1.6.45: voice search — its own drawer row (Mahdi
+                 2026-12-28), directly above the update row, which
+                 stays the last row of the drawer menu. -->
+            <LinearLayout
+                android:id="@+id/row_voice_search"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <LinearLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/drawer_icon_chip"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/nav_voice_search"
+                        android:src="@drawable/ic_mic"
+                        android:tint="@color/gold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="@string/nav_voice_search"
                     android:textColor="@color/drawer_text"
                     android:textSize="14sp"
                     android:textStyle="bold" />
