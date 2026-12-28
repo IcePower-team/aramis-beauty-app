@@ -13,6 +13,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import androidx.appcompat.app.AlertDialog
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -80,18 +82,31 @@ class NewFeaturesActivity : AppCompatActivity() {
         text = t; textSize = size; setTextColor(Color.parseColor("#333333")); gravity = Gravity.RIGHT
         setPadding(0, dp(6), 0, dp(6))
     }.also { parent.addView(it) }
+    private fun rounded(fill: String, radius: Int = 24, stroke: String? = null) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE; cornerRadius = dp(radius).toFloat()
+        setColor(Color.parseColor(fill))
+        if (stroke != null) setStroke(dp(1), Color.parseColor(stroke))
+    }
     private fun btn(t: String, parent: LinearLayout = root, click: () -> Unit) = Button(this).apply {
-        text = t; textSize = 15f; setTextColor(Color.WHITE)
-        setBackgroundColor(Color.parseColor("#D6336C"))
-        layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { setMargins(0, dp(6), 0, dp(6)) }
+        text = t; textSize = 15f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+        background = rounded("#D6336C", 24) // soft pill, like lens_cta_button
+        stateListAnimator = null; elevation = 0f
+        layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { setMargins(0, dp(6), 0, dp(6)) }
+        setOnClickListener { click() }
+    }.also { parent.addView(it) }
+    private fun ghostBtn(t: String, parent: LinearLayout = root, click: () -> Unit) = Button(this).apply {
+        text = t; textSize = 15f; setTextColor(Color.parseColor("#6E0B28")); typeface = Typeface.DEFAULT_BOLD
+        background = rounded("#FFFFFF", 24, "#E8C9D4"); stateListAnimator = null; elevation = 0f
+        layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { setMargins(0, dp(6), 0, dp(6)) }
         setOnClickListener { click() }
     }.also { parent.addView(it) }
     private fun input(hint: String, parent: LinearLayout = root) = EditText(this).apply {
         this.hint = hint; textSize = 15f; gravity = Gravity.RIGHT
         setTextColor(Color.parseColor("#222222")); setHintTextColor(Color.parseColor("#888888"))
-        layoutParams = LinearLayout.LayoutParams(-1, dp(52))
+        background = rounded("#FFFFFF", 20, "#E8C9D4"); setPadding(dp(16), 0, dp(16), 0)
+        layoutParams = LinearLayout.LayoutParams(-1, dp(54)).apply { setMargins(0, dp(6), 0, dp(6)) }
     }.also { parent.addView(it) }
-    private fun back() = btn("بازگشت") { finish() }
+    private fun back() = ghostBtn("بازگشت") { finish() }
     private fun norm(s: String) = s.replace('ي', 'ی').replace('ك', 'ک').replace("\u200c", " ").lowercase()
     private fun search(q: String, inStockOnly: Boolean = false): List<Catalog.ShopProduct> {
         val nq = norm(q).trim(); if (nq.isEmpty()) return emptyList()
@@ -101,8 +116,8 @@ class NewFeaturesActivity : AppCompatActivity() {
     private fun productRow(p: Catalog.ShopProduct, actionLabel: String? = null, parent: LinearLayout = root, action: ((Catalog.ShopProduct) -> Unit)? = null) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8)); setBackgroundColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) }
+            setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded("#FFFFFF", 20, "#F3DEE6")
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(5), 0, dp(5)) }
         }
         val img = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)); load(p.imageUrl) }
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
@@ -113,7 +128,10 @@ class NewFeaturesActivity : AppCompatActivity() {
         })
         row.addView(img); row.addView(texts)
         if (actionLabel != null && action != null) row.addView(Button(this).apply {
-            text = actionLabel; setOnClickListener { action(p) }
+            text = actionLabel; textSize = 13f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            background = rounded("#D6336C", 20); stateListAnimator = null; elevation = 0f
+            layoutParams = LinearLayout.LayoutParams(-2, dp(42)).apply { setMargins(dp(6), 0, 0, 0) }
+            setPadding(dp(14), 0, dp(14), 0); setOnClickListener { action(p) }
         })
         row.setOnClickListener { openProduct(p) }
         parent.addView(row)
@@ -163,6 +181,8 @@ class NewFeaturesActivity : AppCompatActivity() {
                 val cb = CheckBox(this).apply {
                     text = p.name; textSize = 15f; isChecked = prefs.getBoolean(doneKey, false)
                     setTextColor(Color.parseColor("#222222")); gravity = Gravity.RIGHT
+                    background = rounded("#FFFFFF", 20, "#F3DEE6"); setPadding(dp(14), dp(10), dp(14), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(5), 0, dp(5)) }
                     setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean(doneKey, v).apply() }
                 }; root.addView(cb)
             }
@@ -299,30 +319,152 @@ class NewFeaturesActivity : AppCompatActivity() {
     private fun compareScreen() {
         compareA = null; compareB = null
         title("مقایسه دو محصول ⚖️")
-        label("دو محصول رو انتخاب کن تا قیمت و موجودی‌شون کنار هم دیده بشه.")
-        searchBox("محصول اول", false, "انتخاب اول") { compareA = it; showCompare() }
-        searchBox("محصول دوم", false, "انتخاب دوم") { compareB = it; showCompare() }
+        label("اول محصول اول رو جستجو و انتخاب کن؛ بعد خودکار پاپ‌آپ محصول دوم باز می‌شه.")
+        // Step 1 inline
+        searchBox("جستجوی محصول اول", false, "انتخاب") { p ->
+            compareA = p; showCompare(); pickSecondPopup()
+        }
         compareResult = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(-1, -2)
         }.also { root.addView(it) }
-        btn("پاک کردن انتخاب‌ها") { compareA = null; compareB = null; showCompare() }
-        showCompare()
-        back()
+        ghostBtn("پاک کردن انتخاب‌ها") { compareA = null; compareB = null; showCompare() }
+        showCompare(); back()
+    }
+    private fun pickSecondPopup() {
+        val a = compareA ?: return
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(14), dp(18), dp(10)); setBackgroundColor(Color.parseColor("#FDF6F0"))
+        }
+        box.addView(TextView(this).apply {
+            text = "محصول دوم رو انتخاب کن"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#4A0819")); gravity = Gravity.RIGHT
+        })
+        box.addView(TextView(this).apply {
+            text = "محصول اول: ${a.name}"; textSize = 14f
+            setTextColor(Color.parseColor("#666666")); gravity = Gravity.RIGHT; setPadding(0, dp(4), 0, dp(8))
+        })
+        val q = input("جستجوی محصول دوم", box)
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(360)); addView(results)
+        }
+        var dialog: AlertDialog? = null
+        btn("جستجو", box) {
+            results.removeAllViews()
+            val res = search(q.text.toString())
+            if (res.isEmpty()) label("محصولی پیدا نشد.", parent = results)
+            res.forEach { p ->
+                productRow(p, "انتخاب", results) { picked ->
+                    if (picked.id == a.id) {
+                        Toast.makeText(this, "این همون محصول اوله؛ یکی دیگه انتخاب کن.", Toast.LENGTH_LONG).show()
+                    } else { compareB = picked; dialog?.dismiss(); showCompare() }
+                }
+            }
+        }
+        box.addView(scroll)
+        ghostBtn("بعداً", box) { dialog?.dismiss() }
+        dialog = AlertDialog.Builder(this).setView(box).create()
+        dialog.window?.setBackgroundDrawable(rounded("#FDF6F0", 28))
+        dialog.show()
+    }
+    private fun specLines(p: Catalog.ShopProduct): List<Pair<String,String>> {
+        val cat = when (p.category) {
+            "base" -> "آرایش صورت"; "eyes" -> "چشم و مژه"; "lips" -> "لب"
+            "care" -> "مراقبت پوست و مو"; "acc" -> "اکسسوری"; else -> ""
+        }
+        val out = mutableListOf<Pair<String,String>>()
+        out.add("قیمت" to money(p.priceToman))
+        out.add("موجودی" to if (p.inStock) "✅ موجود" else "ناموجود")
+        if (cat.isNotEmpty()) out.add("دسته" to cat)
+        // Name tokens are the only other catalog data; label honestly.
+        val kw = p.keywords.filter { it.length > 2 }.take(6)
+        if (kw.isNotEmpty()) out.add("ویژگی‌ها" to kw.joinToString("، "))
+        out.add("کد محصول" to fa(p.id))
+        return out
+    }
+    private fun compareColumn(p: Catalog.ShopProduct?, which: String): LinearLayout {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+        }
+        if (p == null) {
+            col.addView(TextView(this).apply {
+                text = "$which\nهنوز انتخاب نشده"; gravity = Gravity.CENTER; textSize = 14f
+                setTextColor(Color.parseColor("#888888")); setPadding(0, dp(30), 0, dp(30))
+            }); return col
+        }
+        val img = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(104), dp(104))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded("#FFFFFF", 20, "#F3DEE6"); clipToOutline = true
+            load(p.imageUrl)
+        }
+        col.addView(img)
+        col.addView(TextView(this).apply {
+            text = p.name; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#222222")); gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(6))
+        })
+        for ((k, v) in specLines(p)) {
+            col.addView(TextView(this).apply {
+                text = "$k: $v"; textSize = 13f; gravity = Gravity.CENTER
+                setTextColor(Color.parseColor(if (k == "قیمت") "#D6336C" else "#444444"))
+                if (k == "قیمت") typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(3), 0, dp(3))
+            })
+        }
+        val change = Button(this).apply {
+            text = "تغییر"; textSize = 13f; setTextColor(Color.parseColor("#6E0B28"))
+            typeface = Typeface.DEFAULT_BOLD; background = rounded("#FFFFFF", 20, "#E8C9D4")
+            stateListAnimator = null; elevation = 0f
+            layoutParams = LinearLayout.LayoutParams(-2, dp(42)).apply { setMargins(0, dp(8), 0, 0) }
+            setPadding(dp(18), 0, dp(18), 0)
+            setOnClickListener {
+                if (which == "محصول اول") { compareA = null; showCompare()
+                    Toast.makeText(this@NewFeaturesActivity, "محصول اول رو دوباره از بالا جستجو کن.", Toast.LENGTH_LONG).show()
+                } else pickSecondPopup()
+            }
+        }
+        col.addView(change)
+        val viewBtn = Button(this).apply {
+            text = "مشاهده محصول"; textSize = 13f; setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD; background = rounded("#D6336C", 20)
+            stateListAnimator = null; elevation = 0f
+            layoutParams = LinearLayout.LayoutParams(-2, dp(42)).apply { setMargins(0, dp(6), 0, 0) }
+            setPadding(dp(14), 0, dp(14), 0); setOnClickListener { openProduct(p) }
+        }
+        col.addView(viewBtn)
+        return col
     }
     private fun showCompare() {
         val box = compareResult ?: return
-        box.removeAllViews() // rebuild, never stack duplicate results
+        box.removeAllViews()
         val a = compareA; val b = compareB
-        label("اول: ${a?.name ?: "هنوز انتخاب نشده"}", parent = box)
-        label("دوم: ${b?.name ?: "هنوز انتخاب نشده"}", parent = box)
+        if (a == null && b == null) { label("هنوز محصولی انتخاب نشده.", parent = box); return }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            background = rounded("#FFFFFF", 24, "#F3DEE6")
+            setPadding(dp(6), dp(10), dp(6), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(8), 0, dp(8)) }
+        }
+        card.addView(compareColumn(a, "محصول اول"))
+        // vertical divider in the middle
+        card.addView(View(this).apply {
+            setBackgroundColor(Color.parseColor("#E8C9D4"))
+            layoutParams = LinearLayout.LayoutParams(dp(1), -1).apply { setMargins(dp(2), dp(8), dp(2), dp(8)) }
+        })
+        card.addView(compareColumn(b, "محصول دوم"))
+        box.addView(card)
+        if (a != null && b == null) {
+            btn("انتخاب محصول دوم", box) { pickSecondPopup() }
+        }
         if (a != null && b != null) {
-            if (a.id == b.id) { label("هر دو انتخاب یک محصوله؛ محصول دوم رو عوض کن.", parent = box); return }
-            label("💰 ${a.name}: ${money(a.priceToman)} (${if (a.inStock) "موجود" else "ناموجود"})", parent = box)
-            label("💰 ${b.name}: ${money(b.priceToman)} (${if (b.inStock) "موجود" else "ناموجود"})", parent = box)
             val diff = abs(a.priceToman - b.priceToman)
-            label(if (diff == 0) "قیمت‌ها برابرن." else "اختلاف قیمت: ${money(diff)} — ارزان‌تر: ${if (a.priceToman < b.priceToman) a.name else b.name}", 16f, box)
-            productRow(a, parent = box); productRow(b, parent = box)
+            label(if (diff == 0) "قیمت‌ها برابرن." else
+                "اختلاف قیمت: ${money(diff)} — ارزان‌تر: ${if (a.priceToman < b.priceToman) a.name else b.name}", 16f, box)
         }
     }
 
