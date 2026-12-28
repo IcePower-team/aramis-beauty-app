@@ -319,11 +319,28 @@ class NewFeaturesActivity : AppCompatActivity() {
     private fun compareScreen() {
         compareA = null; compareB = null
         title("مقایسه دو محصول ⚖️")
-        label("اول محصول اول رو جستجو و انتخاب کن؛ بعد خودکار پاپ‌آپ محصول دوم باز می‌شه.")
-        // Step 1 inline
-        searchBox("جستجوی محصول اول", false, "انتخاب") { p ->
-            compareA = p; showCompare(); pickSecondPopup()
+        label("با هر دکمه، محصول همون طرف رو جستجو و انتخاب کن؛ مقایسه پایین صفحه نشون داده می‌شه.")
+        // Two selection buttons side by side (RTL: first on the right)
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
         }
+        root.addView(btnRow)
+        val b1 = Button(this).apply {
+            text = "انتخاب محصول اول"; textSize = 15f; setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD; background = rounded("#D6336C", 24)
+            stateListAnimator = null; elevation = 0f
+            layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(4), dp(6), dp(4), dp(6)) }
+            setOnClickListener { pickPopup(true) }
+        }
+        val b2 = Button(this).apply {
+            text = "انتخاب محصول دوم"; textSize = 15f; setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD; background = rounded("#D6336C", 24)
+            stateListAnimator = null; elevation = 0f
+            layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(4), dp(6), dp(4), dp(6)) }
+            setOnClickListener { pickPopup(false) }
+        }
+        btnRow.addView(b1); btnRow.addView(b2)
         compareResult = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -331,21 +348,22 @@ class NewFeaturesActivity : AppCompatActivity() {
         ghostBtn("پاک کردن انتخاب‌ها") { compareA = null; compareB = null; showCompare() }
         showCompare(); back()
     }
-    private fun pickSecondPopup() {
-        val a = compareA ?: return
+    private fun pickPopup(first: Boolean) {
+        val other = if (first) compareB else compareA
+        val which = if (first) "محصول اول" else "محصول دوم"
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(14), dp(18), dp(10)); setBackgroundColor(Color.parseColor("#FDF6F0"))
         }
         box.addView(TextView(this).apply {
-            text = "محصول دوم رو انتخاب کن"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+            text = "$which رو انتخاب کن"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#4A0819")); gravity = Gravity.RIGHT
         })
         box.addView(TextView(this).apply {
-            text = "محصول اول: ${a.name}"; textSize = 14f
+            text = if (other != null) "محصول دیگه: ${other.name}" else "اسم محصول رو جستجو کن"; textSize = 14f
             setTextColor(Color.parseColor("#666666")); gravity = Gravity.RIGHT; setPadding(0, dp(4), 0, dp(8))
         })
-        val q = input("جستجوی محصول دوم", box)
+        val q = input("جستجوی $which", box)
         val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, dp(360)); addView(results)
@@ -357,9 +375,12 @@ class NewFeaturesActivity : AppCompatActivity() {
             if (res.isEmpty()) label("محصولی پیدا نشد.", parent = results)
             res.forEach { p ->
                 productRow(p, "انتخاب", results) { picked ->
-                    if (picked.id == a.id) {
-                        Toast.makeText(this, "این همون محصول اوله؛ یکی دیگه انتخاب کن.", Toast.LENGTH_LONG).show()
-                    } else { compareB = picked; dialog?.dismiss(); showCompare() }
+                    if (other != null && picked.id == other.id) {
+                        Toast.makeText(this, "این همون محصول دیگه‌ست؛ یکی دیگه انتخاب کن.", Toast.LENGTH_LONG).show()
+                    } else {
+                        if (first) compareA = picked else compareB = picked
+                        dialog?.dismiss(); showCompare()
+                    }
                 }
             }
         }
@@ -408,12 +429,30 @@ class NewFeaturesActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#222222")); gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(6))
         })
+        // Features listed separately and neatly: label above, value below,
+        // thin divider between rows, each keyword on its own line.
         for ((k, v) in specLines(p)) {
+            col.addView(View(this).apply {
+                setBackgroundColor(Color.parseColor("#F3DEE6"))
+                layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { setMargins(dp(6), dp(7), dp(6), dp(7)) }
+            })
             col.addView(TextView(this).apply {
-                text = "$k: $v"; textSize = 13f; gravity = Gravity.CENTER
-                setTextColor(Color.parseColor(if (k == "قیمت") "#D6336C" else "#444444"))
+                text = k; textSize = 12f; gravity = Gravity.RIGHT
+                setTextColor(Color.parseColor("#9A7B88")); typeface = Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+            })
+            if (k == "ویژگی‌ها") {
+                for (kw in v.split("، ")) col.addView(TextView(this).apply {
+                    text = "• $kw"; textSize = 13f; gravity = Gravity.RIGHT
+                    setTextColor(Color.parseColor("#444444")); setPadding(0, dp(2), 0, dp(2))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                })
+            } else col.addView(TextView(this).apply {
+                text = v; textSize = 14f; gravity = Gravity.RIGHT
+                setTextColor(Color.parseColor(if (k == "قیمت") "#D6336C" else "#333333"))
                 if (k == "قیمت") typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, dp(3), 0, dp(3))
+                setPadding(0, dp(2), 0, dp(2))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
             })
         }
         val change = Button(this).apply {
@@ -422,11 +461,7 @@ class NewFeaturesActivity : AppCompatActivity() {
             stateListAnimator = null; elevation = 0f
             layoutParams = LinearLayout.LayoutParams(-2, dp(42)).apply { setMargins(0, dp(8), 0, 0) }
             setPadding(dp(18), 0, dp(18), 0)
-            setOnClickListener {
-                if (which == "محصول اول") { compareA = null; showCompare()
-                    Toast.makeText(this@NewFeaturesActivity, "محصول اول رو دوباره از بالا جستجو کن.", Toast.LENGTH_LONG).show()
-                } else pickSecondPopup()
-            }
+            setOnClickListener { pickPopup(which == "محصول اول") }
         }
         col.addView(change)
         val viewBtn = Button(this).apply {
@@ -458,9 +493,6 @@ class NewFeaturesActivity : AppCompatActivity() {
         })
         card.addView(compareColumn(b, "محصول دوم"))
         box.addView(card)
-        if (a != null && b == null) {
-            btn("انتخاب محصول دوم", box) { pickSecondPopup() }
-        }
         if (a != null && b != null) {
             val diff = abs(a.priceToman - b.priceToman)
             label(if (diff == 0) "قیمت‌ها برابرن." else
